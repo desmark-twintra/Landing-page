@@ -1,8 +1,9 @@
 import { ChevronDown } from "lucide-react";
-import { aboutCopy, aboutStats } from "@/content/company";
+import { aboutCopy, company } from "@/content/company";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Reveal } from "@/components/ui/reveal";
+import { AboutStats } from "@/components/sections/about-stats";
 import { Highlighter } from "@/components/ui/highlighter";
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@/components/ui/accordion";
 
@@ -36,7 +37,9 @@ export function About() {
     <Section id="about" className="overflow-hidden bg-paper-dots">
       <div className="grid gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
         <Reveal>
-          <SectionHeading label={aboutCopy.label} title={aboutCopy.title} />
+          {/* This lockup is the page title now that /about has no header band,
+              so it carries the route's single h1. */}
+          <SectionHeading label={aboutCopy.label} title={aboutCopy.title} as="h1" />
 
           <div className="mt-7 space-y-5">
             <p className="max-w-xl text-[15.5px] leading-[1.75] text-ink-mid">
@@ -72,6 +75,19 @@ export function About() {
               </CollapsiblePanel>
             </Collapsible>
           </div>
+
+          {/* The positioning line that used to sit in the page hero, which is
+              gone entirely — it reads better as this section's closing
+              statement than as a subtitle under the title. No heading of its
+              own: "Trade Beyond Transactions" is the h1 directly above. */}
+          <div className="mt-10 border-t border-cream-line pt-8">
+            <p className="text-[13px] font-semibold uppercase tracking-[0.2em] text-accent sm:text-[14px]">
+              About Us
+            </p>
+            <p className="mt-4 max-w-xl text-[17px] leading-[1.7] text-ink-mid sm:text-[18px]">
+              {company.heroLead}
+            </p>
+          </div>
         </Reveal>
 
         <Reveal delay={2}>
@@ -86,27 +102,7 @@ export function About() {
               }}
             />
 
-            <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-cream-line bg-card/70 backdrop-blur-sm">
-              {aboutStats.map((stat) => (
-                /* `dt` must precede `dd` in the DOM; column-reverse puts the
-                   figure back on top visually. */
-                <div
-                  key={stat.value}
-                  className="group relative flex flex-col-reverse justify-end border-cream-line p-6 transition-colors duration-300 hover:bg-cream-deep/50 sm:p-8 [&:nth-child(-n+2)]:border-b [&:nth-child(odd)]:border-r"
-                >
-                  <dt className="mt-3.5 text-[12.5px] font-medium leading-[1.5] text-ink-muted">
-                    {stat.label}
-                  </dt>
-                  <dd className="font-display text-[2.5rem] leading-none tracking-[-0.02em] text-heading sm:text-[3rem]">
-                    {stat.value}
-                  </dd>
-                  <span
-                    aria-hidden
-                    className="absolute bottom-0 left-0 h-px w-0 bg-accent transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:w-full"
-                  />
-                </div>
-              ))}
-            </dl>
+            <AboutStats />
           </div>
         </Reveal>
       </div>

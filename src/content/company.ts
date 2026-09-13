@@ -55,9 +55,19 @@ export const aboutCopy = {
   ],
 };
 
-export const aboutStats = [
+export const aboutStats: {
+  /** Rendered as-is when `to` is absent, and as the pre-JS fallback when it isn't. */
+  value: string;
+  label: string;
+  /** Set only on figures that should count up; "Dual" and "PAN" have no digits. */
+  to?: number;
+  /** Trailing glyph held static beside the counting figure. */
+  suffix?: string;
+}[] = [
   {
     value: "3+",
+    to: 3,
+    suffix: "+",
     label: "Government Registrations & Certifications",
   },
   {
@@ -66,6 +76,8 @@ export const aboutStats = [
   },
   {
     value: "100%",
+    to: 100,
+    suffix: "%",
     label: "Compliance-First Approach",
   },
   {
