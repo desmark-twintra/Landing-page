@@ -32,15 +32,26 @@ export function MobileCtaBar() {
         <Phone className="size-4.5" aria-hidden />
       </a>
 
-      <a
-        href={whatsappHref()}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Chat on WhatsApp"
-        className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#25D366] text-white sm:size-13"
-      >
-        <WhatsAppIcon className="size-4.5" />
-      </a>
+      {/* Ring only, no bob — this is a fixed row of equal-height controls and
+          a floating one would break the alignment. The ring is a preceding
+          sibling rather than a `-z-10` layer: this bar is its own stacking
+          context (z-40 + backdrop-blur), so a negative z-index would put the
+          ring behind the bar's own background and hide it. */}
+      <span className="relative shrink-0">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-2xl bg-[#25D366] animate-fab-ring"
+        />
+        <a
+          href={whatsappHref()}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat on WhatsApp"
+          className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#25D366] text-white sm:size-13"
+        >
+          <WhatsAppIcon className="size-4.5" />
+        </a>
+      </span>
 
       <Link
         href="/contact"

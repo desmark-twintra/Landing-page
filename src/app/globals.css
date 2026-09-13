@@ -386,6 +386,41 @@
   animation: dt-pulse-ring 9s ease-in-out infinite;
 }
 
+/* Idle motion for the floating WhatsApp button. The orbit-graphic keyframes
+   above are far too slow and travel too far for a 52px control, so the FAB
+   gets its own tighter pair: a short bob plus a ring that breathes outward. */
+@keyframes dt-fab-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes dt-fab-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.animate-fab-float {
+  animation: dt-fab-float 3.2s ease-in-out infinite;
+}
+.animate-fab-ring {
+  animation: dt-fab-ring 2.6s ease-out infinite;
+}
+
 /* Horizontally-scrolling mobile strips (section tabs, product chips) that
    should scroll by touch/drag without a visible scrollbar track. */
 .no-scrollbar {
@@ -415,6 +450,8 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
   .animate-sweep,
   .animate-float,
   .animate-pulse-ring,
+  .animate-fab-float,
+  .animate-fab-ring,
   .animate-marquee,
   .animate-marquee-vertical {
     animation: none !important;
