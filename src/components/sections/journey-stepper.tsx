@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion } from "motion/react";
+import { motion, useInView, useScroll, useSpring, useTransform } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/hydration";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Circle, Dot } from "lucide-react";
-import { journeyIntro, phases, type PhaseStatus } from "@/content/journey";
+import { useScrollViewport } from "@/components/scroll-viewport-context";
+import { Check, ChevronDown, Circle, Dot } from "lucide-react";
+import { journeyIntro, phases, type Phase, type PhaseStatus } from "@/content/journey";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { Button } from "@/components/ui/button";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionPanel } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 
@@ -36,10 +36,95 @@ function StepIcon({ status, step }: { status: PhaseStatus; step: number }) {
   return <span className="text-[15px] font-semibold">{step}</span>;
 }
 
-export function JourneyStepper() {
-  const [selected, setSelected] = useState(0);
+/**
+ * One phase of the desktop timeline. Every phase stays expanded — the reader
+ * gets the whole story by scrolling — and the one crossing the middle of the
+ * viewport is held at full strength while the rest sit back.
+ *
+ * This is a separate component because the in-view hook has to be called once
+ * per row, which a `.map()` inside the parent can't do.
+ */
+function PhaseRow({ phase, isLast }: { phase: Phase; isLast: boolean }) {
+  const ref = useRef<HTMLLIElement>(null);
+  const viewportRef = useScrollViewport();
   const reduced = useReducedMotionSafe();
-  const phase = phases[selected];
+  // A band across the middle of the viewport: a row is "current" while it
+  // overlaps the centre, so exactly one phase is lit at a time.
+  const inBand = useInView(ref, { root: viewportRef, margin: "-45% 0px -45% 0px" });
+  const active = reduced || inBand;
+
+  return (
+    <li
+      ref={ref}
+      data-reveal
+      className={cn(
+        "relative flex gap-8 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        isLast ? "pb-0" : "pb-16",
+        active ? "opacity-100" : "opacity-45",
+      )}
+    >
+      <span
+        className={cn(
+          "relative z-10 flex size-12 shrink-0 items-center justify-center rounded-full border-2 bg-panel transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          statusRing[phase.status],
+          active &&
+            "scale-105 shadow-[0_0_0_5px_color-mix(in_srgb,var(--color-chilli-warm)_22%,transparent)]",
+        )}
+      >
+        <StepIcon status={phase.status} step={phase.step} />
+      </span>
+
+      <div className="grid flex-1 gap-8 pt-1 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
+        <div>
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors",
+              active
+                ? "border-accent/30 bg-accent/10 text-accent"
+                : cn(statusChip[phase.status], statusText[phase.status]),
+            )}
+          >
+            {phase.badge}
+          </span>
+          <h3 className="mt-3 font-display text-[1.75rem] leading-tight text-panel-ink">
+            {phase.title}
+          </h3>
+          <p className="mt-4 text-[15px] leading-[1.75] text-panel-ink/60">
+            {phase.description}
+          </p>
+        </div>
+
+        <ul className="space-y-3.5 lg:border-l lg:border-panel-ink/10 lg:pl-10">
+          {phase.points.map((point) => (
+            <li key={point} className="flex gap-3 text-[14px] leading-[1.6] text-panel-ink/70">
+              <Dot className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
+              {point}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </li>
+  );
+}
+
+export function JourneyStepper() {
+  const reduced = useReducedMotionSafe();
+  const railRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useScrollViewport();
+
+  // The app scrolls inside AppScrollArea, not the window, so motion has to be
+  // handed that element explicitly or the progress value never advances.
+  const { scrollYProgress } = useScroll({
+    target: railRef,
+    container: viewportRef,
+    offset: ["start 65%", "end 60%"],
+  });
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 90,
+    damping: 26,
+    restDelta: 0.001,
+  });
+  const dotTop = useTransform(progress, [0, 1], ["0%", "100%"]);
 
   return (
     <Section id="journey" dark className="isolate overflow-hidden bg-panel">
@@ -72,137 +157,35 @@ export function JourneyStepper() {
         className="mx-auto"
       />
 
-      {/* ─── Horizontal rail (lg and up) ─── */}
-      <div className="mt-16 hidden lg:block">
-        <ol className="relative flex items-start justify-between">
-          {/* Base track */}
-          <span
-            aria-hidden
-            className="absolute left-0 right-0 top-6 -z-10 h-px bg-panel-ink/12"
-          />
-          {/* Progress up to the selected step */}
+      {/* ─── Vertical scroll-driven rail (lg and up) ─── */}
+      <div ref={railRef} className="relative mt-16 hidden lg:block">
+        {/* Base track, and the lit portion that grows as the reader descends.
+            The rail is inset to the centre of the 3rem step marker. */}
+        <span
+          aria-hidden
+          className="absolute left-6 top-0 h-full w-px -translate-x-1/2 bg-panel-ink/12"
+        />
+        <motion.span
+          aria-hidden
+          data-reveal
+          className="absolute left-6 top-0 h-full w-px -translate-x-1/2 origin-top bg-gradient-to-b from-violet-300 to-chilli-warm"
+          style={{ scaleY: reduced ? 1 : progress }}
+        />
+        {/* The travelling dot. Hidden from reduced-motion users, for whom the
+            rail is simply lit end to end. */}
+        {!reduced && (
           <motion.span
             aria-hidden
-            className="absolute left-0 top-6 -z-10 h-px origin-left bg-gradient-to-r from-violet-300 to-chilli-warm"
-            initial={false}
-            animate={{
-              width: `${(selected / (phases.length - 1)) * 100}%`,
-            }}
-            transition={{ duration: reduced ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute left-6 z-10 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chilli-warm shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-chilli-warm)_22%,transparent)]"
+            style={{ top: dotTop }}
           />
+        )}
 
-          {phases.map((p, i) => {
-            const isSelected = i === selected;
-
-            return (
-              <li key={p.step} className="flex flex-1 flex-col items-center px-3 text-center">
-                <button
-                  type="button"
-                  onClick={() => setSelected(i)}
-                  aria-current={isSelected ? "step" : undefined}
-                  className="group flex flex-col items-center focus-visible:outline-none"
-                >
-                  <span
-                    className={cn(
-                      "flex size-12 items-center justify-center rounded-full border-2 bg-panel transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 group-focus-visible:ring-4 group-focus-visible:ring-chilli-warm/40",
-                      statusRing[p.status],
-                      isSelected &&
-                        "scale-105 shadow-[0_0_0_5px_color-mix(in_srgb,var(--color-chilli-warm)_22%,transparent)]",
-                    )}
-                  >
-                    <StepIcon status={p.status} step={p.step} />
-                  </span>
-
-                  <span
-                    className={cn(
-                      "mt-4 inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors",
-                      isSelected ? "border-accent/30 bg-accent/10 text-accent" : cn(statusChip[p.status], statusText[p.status]),
-                    )}
-                  >
-                    {p.badge}
-                  </span>
-                  <span
-                    className={cn(
-                      "mt-1.5 font-display text-[1.15rem] leading-snug transition-colors",
-                      isSelected
-                        ? "text-panel-ink"
-                        : p.status === "vision"
-                          ? "text-panel-ink/60"
-                          : "text-panel-ink/70",
-                    )}
-                  >
-                    {p.title}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+        <ol>
+          {phases.map((p, i) => (
+            <PhaseRow key={p.step} phase={p} isLast={i === phases.length - 1} />
+          ))}
         </ol>
-      </div>
-
-      {/* ─── Detail card ─── */}
-      <div className="mt-10 hidden lg:block">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={phase.step}
-            initial={reduced ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduced ? undefined : { opacity: 0, y: -10 }}
-            transition={{ duration: reduced ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-2xl border border-panel-ink/12 bg-panel-ink/[0.04] p-8 backdrop-blur-sm lg:p-10"
-          >
-            <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
-                  {phase.badge}
-                </p>
-                <h3 className="mt-3 font-display text-[1.75rem] leading-tight text-panel-ink">
-                  {phase.title}
-                </h3>
-                <p className="mt-4 text-[15px] leading-[1.75] text-panel-ink/60">
-                  {phase.description}
-                </p>
-              </div>
-
-              <ul className="space-y-3.5 lg:border-l lg:border-panel-ink/10 lg:pl-10">
-                {phase.points.map((point) => (
-                  <li key={point} className="flex gap-3 text-[14px] leading-[1.6] text-panel-ink/70">
-                    <Dot className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
-                    {point}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="mt-9 flex items-center justify-between gap-4 border-t border-panel-ink/10 pt-7">
-              <Button
-                variant="glass"
-                size="md"
-                onClick={() => setSelected((s) => Math.max(0, s - 1))}
-                disabled={selected === 0}
-              >
-                <ArrowLeft className="size-4" aria-hidden />
-                Go Back
-              </Button>
-
-              <span className="text-[12.5px] tracking-[0.06em] text-panel-ink/40">
-                Phase {selected + 1} of {phases.length}
-              </span>
-
-              <Button
-                variant="primary"
-                size="md"
-                onClick={() =>
-                  setSelected((s) => Math.min(phases.length - 1, s + 1))
-                }
-                disabled={selected === phases.length - 1}
-              >
-                Next Step
-                <ArrowRight className="size-4" aria-hidden />
-              </Button>
-            </div>
-          </motion.div>
-        </AnimatePresence>
       </div>
 
       {/* ─── Vertical timeline (below lg) — collapsible, Phase 1 open by default ─── */}
