@@ -3,11 +3,18 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, FileText, Phone } from "lucide-react";
-import { getProduct, products, tradeTerms } from "@/content/products";
+import {
+  getProduct,
+  getRelated,
+  getVarieties,
+  products,
+  tradeTerms,
+} from "@/content/products";
 import { company } from "@/content/company";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { Reveal } from "@/components/ui/reveal";
+import { ProductGrid } from "@/components/sections/products";
 import { QuoteButton } from "@/components/quote/quote-button";
 import { AddToEnquiryButton } from "@/components/quote/add-to-enquiry-button";
 import { buttonStyles } from "@/components/ui/button";
@@ -47,7 +54,9 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
 
   if (!product) notFound();
 
-  const related = products.filter((p) => p.slug !== product.slug).slice(0, 3);
+  const parent = product.line ? getProduct(product.line) : undefined;
+  const varieties = getVarieties(product.slug);
+  const related = getRelated(product);
 
   return (
     <>
@@ -66,11 +75,11 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
 
         <Container className="pb-16 sm:pb-20">
           <Link
-            href="/products"
+            href={parent ? `/products/${parent.slug}` : "/products"}
             className="inline-flex items-center gap-2 text-[13px] text-panel-ink/55 transition-colors hover:text-panel-ink"
           >
             <ArrowLeft className="size-4" aria-hidden />
-            All products
+            {parent ? `All ${parent.name.toLowerCase()}` : "All products"}
           </Link>
 
           {/* Media leads, copy follows — on mobile that puts the product in
@@ -80,7 +89,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             <div className="relative aspect-[4/3] overflow-hidden rounded-2xl ring-1 ring-panel-ink/12">
               <Image
                 src={product.image}
-                alt={product.name}
+                alt={product.imageAlt ?? product.name}
                 fill
                 priority
                 sizes="(min-width: 1024px) 50vw, 100vw"
@@ -105,7 +114,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                 {product.name}
               </h1>
               <p className="mt-5 max-w-lg text-[15.5px] leading-[1.75] text-panel-ink/60">
-                {product.summary}
+                {product.about ? product.description : product.summary}
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3">
@@ -158,9 +167,18 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
               </span>
             </div>
 
-            <p className="mt-6 max-w-xl text-[16px] leading-[1.8] text-ink-mid">
-              {product.description}
-            </p>
+            {product.heading && (
+              <h2 className="mt-5 max-w-xl font-display text-[1.75rem] leading-[1.18] tracking-[-0.01em] text-heading text-balance-tight sm:text-[2.1rem]">
+                {/* Non-breaking, so a wrapped line never starts with the dash */}
+                {product.heading.replace(" –", "\u00a0–")}
+              </h2>
+            )}
+
+            <div className="mt-6 max-w-xl space-y-5 text-[16px] leading-[1.8] text-ink-mid">
+              {(product.about ?? [product.description]).map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
 
             <ul className="mt-8 flex flex-wrap gap-2">
               {product.tags.map((tag) => (
@@ -203,7 +221,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                 <h2 className="font-display text-[1.25rem] text-heading">Trade terms</h2>
               </div>
               <dl>
-                {tradeTerms.map((term) => (
+                {(product.tradeTerms ?? tradeTerms).map((term) => (
                   <div
                     key={term.label}
                     className="flex flex-col gap-1 border-b border-cream-line px-6 py-4 last:border-b-0 sm:flex-row sm:items-baseline sm:gap-6"
@@ -221,6 +239,15 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
           </Reveal>
         </div>
 
+        {varieties.length > 0 && (
+          <div className="mt-16">
+            <h2 className="font-display text-[1.75rem] leading-tight text-heading sm:text-[2.1rem]">
+              {product.varietiesHeading}
+            </h2>
+            <ProductGrid products={varieties} />
+          </div>
+        )}
+
         {/* ─── Quote CTA ─── */}
         <Reveal delay={1}>
           <div className="on-dark relative mt-16 isolate overflow-hidden rounded-2xl bg-panel px-8 py-12 sm:px-12 sm:py-14">
@@ -235,22 +262,30 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             <div className="flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-xl">
                 <h2 className="font-display text-[1.8rem] leading-tight text-panel-ink sm:text-[2.15rem]">
-                  Ready to discuss {product.name.toLowerCase()}?
+                  Ready to discuss your {product.name} requirements?
                 </h2>
                 <p className="mt-3 text-[15px] leading-[1.7] text-panel-ink/60">
-                  Send us your grade, packing and delivery requirements. We&apos;ll come
-                  back with options and indicative terms — no obligation.
+                  Share your preferred variety, quality grade, order quantity, packaging
+                  requirements, and delivery destination. Our team will review your
+                  requirements and get back to you with suitable sourcing options and
+                  indicative commercial terms.
                 </p>
               </div>
-              <QuoteButton
-                product={product.name}
-                variant="primary"
-                size="lg"
-                className="shrink-0"
-              >
-                <FileText className="size-4" aria-hidden />
-                Request a Quote
-              </QuoteButton>
+              <div className="flex shrink-0 flex-wrap gap-3">
+                <QuoteButton product={product.name} variant="primary" size="lg">
+                  <FileText className="size-4" aria-hidden />
+                  Request a Quote
+                </QuoteButton>
+                <a
+                  href={whatsappHref(product.name)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonStyles({ variant: "glass", size: "lg" })}
+                >
+                  <WhatsAppIcon className="size-4" />
+                  WhatsApp Us
+                </a>
+              </div>
             </div>
           </div>
         </Reveal>
@@ -281,7 +316,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                 <span aria-hidden className="relative block aspect-[16/9] w-full">
                   <Image
                     src={item.image}
-                    alt={item.name}
+                    alt={item.imageAlt ?? item.name}
                     fill
                     sizes="(min-width: 640px) 33vw, 100vw"
                     className="object-cover"

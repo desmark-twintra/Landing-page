@@ -3,7 +3,7 @@ import { products } from "@/content/products";
 import { SITE_URL } from "@/lib/site";
 
 /**
- * The ten indexable URLs. Product entries are derived from the same `products`
+ * Every indexable URL. Product entries are derived from the same `products`
  * array that drives `generateStaticParams`, so a new line added to the content
  * layer appears here without touching this file.
  */
