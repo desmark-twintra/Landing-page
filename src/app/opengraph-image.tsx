@@ -71,8 +71,8 @@ export default function OpengraphImage() {
               lineHeight: 1.4,
             }}
           >
-            {company.tagline} — premium Indian dried red chillies, chilli powder
-            and named varieties.
+            {company.tagline} — Indian chillies, tamarind, garlic, dhaniya,
+            cardamom and rice.
           </div>
         </div>
 
