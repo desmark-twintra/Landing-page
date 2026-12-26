@@ -1,6 +1,6 @@
 ---
 name: prepare-pr
-description: Prepare the current feature branch for a pull request in this repo. Use when the user asks to "prepare a PR", "raise a PR", "open a PR", or similar. Runs build + lint as pre-flight gates, confirms the branch is ready (not on main, no uncommitted changes, has commits ahead of main), reviews the branch's commits and diff since main, drafts a plain-text PR title and a 100+ word description, then hands back a pre-filled GitHub compare link to open manually — it never calls `gh` or creates the PR itself.
+description: Prepare the current feature branch for a pull request in this repo. Use when the user asks to "prepare a PR", "raise a PR", "open a PR", or similar. Runs build + lint as pre-flight gates, confirms the branch is ready (not on main, no uncommitted changes, has commits ahead of its base), reviews the branch's commits and diff since the base (develop for feature branches, main for a release from develop), drafts a plain-text PR title and a 100+ word description, then hands back a pre-filled GitHub compare link to open manually — it never calls `gh` or creates the PR itself.
 ---
 
 # prepare-pr
@@ -8,6 +8,14 @@ description: Prepare the current feature branch for a pull request in this repo.
 Gets the current branch into a state where a pull request can be raised, then
 drafts the PR title/description and hands back a ready-to-open link. This
 skill never calls `gh` and never pushes without asking first.
+
+## Base branch
+
+Work out `<base>` first; every step below uses it.
+
+- On a feature branch, `<base>` is `develop`. Merging deploys the dev site.
+- On `develop`, `<base>` is `main`. This is a release: merging deploys the live
+  site. Remind the user to pick **Create a merge commit**, not squash.
 
 ## 1. Pre-flight gates
 
@@ -24,10 +32,10 @@ the user, and do not continue to later steps.
   If `bun` isn't on PATH, fall back to `npm run build`.
 - `bun run lint` — same stop-on-failure behavior, same npm fallback
   (`npm run lint`).
-- `git fetch origin main --quiet` — best-effort; if it fails (e.g. offline),
-  continue against the local `main` branch instead.
-- `git log origin/main..HEAD --oneline` (fallback `git log main..HEAD
-  --oneline` if `origin/main` isn't available) — if this is empty, stop:
+- `git fetch origin <base> --quiet` — best-effort; if it fails (e.g. offline),
+  continue against the local `<base>` branch instead.
+- `git log origin/<base>..HEAD --oneline` (fallback `git log <base>..HEAD
+  --oneline` if `origin/<base>` isn't available) — if this is empty, stop:
   there's nothing on this branch to PR yet.
 
 Only once every gate above passes should you tell the user the branch is
@@ -35,8 +43,8 @@ ready and move on to step 2.
 
 ## 2. Gather the branch's changes
 
-- Diff base: `git merge-base origin/main HEAD` (fallback `git merge-base main
-  HEAD`).
+- Diff base: `git merge-base origin/<base> HEAD` (fallback `git merge-base
+  <base> HEAD`).
 - Commit list: `git log <merge-base>..HEAD --format='%h %s'`.
 - File-level summary: `git diff <merge-base>..HEAD --stat`.
 - Full diff: `git diff <merge-base>..HEAD` — actually read enough of it to
@@ -74,7 +82,7 @@ Show the drafted title and description to the user before moving on.
   reading from stdin — then build and print:
 
   ```
-  https://github.com/{owner}/{repo}/compare/main...{branch}?quick_pull=1&title={encoded title}&body={encoded description}
+  https://github.com/{owner}/{repo}/compare/{base}...{branch}?quick_pull=1&title={encoded title}&body={encoded description}
   ```
 
   GitHub pre-fills the "Open a pull request" form from these query params
