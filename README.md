@@ -101,24 +101,23 @@ through `submitEnquiry()` in `src/lib/enquiry.ts`, which posts to that one route
 
 | Event | Result |
 | --- | --- |
-| PR from a feature branch into `develop` | Lint, typecheck, build |
-| Merge into `develop` | Same checks, then deploy to <https://dev-desmark-twintra.vercel.app> (client demo) |
-| PR from `develop` into `main` | Lint, typecheck, build |
-| Merge into `main` | Same checks, then deploy to <https://desmark-twintra.vercel.app> (live) |
+| PR into `develop` or `main` | GitHub Actions runs lint, typecheck and build |
+| Merge into `develop` | Vercel project `dev-desmark-twintra` deploys <https://dev-desmark-twintra.vercel.app> (client demo) |
+| Merge into `main` | Vercel project `landing-page` deploys <https://desmark-twintra.vercel.app> (live) |
 
-Cut feature branches from `develop`. If a check fails, nothing deploys and the
-current site stays up. It all lives in
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml); Vercel's own Git
-deployments are switched off in `vercel.json`.
+Cut feature branches from `develop`. The checks live in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml). Vercel deploys whatever
+reaches `develop` or `main` without waiting for them, so only merge a PR once its
+checks are green. `vercel.json` stops other branches from deploying.
 
 Merge `develop` into `main` with **Create a merge commit**, not squash. Squashing
 makes the two branches diverge and causes conflicts in the next release.
 
-**GitHub Actions secrets:** `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
-
-**Vercel project settings:** Vercel Authentication off, so clients can open the dev
-site without an account, and the `EMAILJS_*` variables set for both Preview and
-Production. Enquiries sent from the dev site reach the real inbox.
+**Vercel project settings:** set the production branch (Settings → Environments →
+Production → Branch Tracking) to `main` in `landing-page` and `develop` in
+`dev-desmark-twintra`. Both projects need the `EMAILJS_*` variables for Production
+and access to system environment variables, which the dev site's `noindex` header
+relies on. Enquiries sent from the dev site reach the real inbox.
 
 **Rollback:** in Vercel, open Deployments and promote the previous production
 deployment. Then revert the change in Git, or the next merge will ship it again.
@@ -131,5 +130,4 @@ deployment. Then revert the change in Git, or the next merge will ship it again.
 - **Website field** is `null` in `content/company.ts` and shows as "Coming soon";
   set it to the live domain once there is one.
 - **Custom domain** — once there is one, set `NEXT_PUBLIC_SITE_URL` in Vercel so
-  canonical and OpenGraph URLs use it (see `src/lib/site.ts`), and update
-  `SITE_HOST` and the environment `url` in `.github/workflows/ci.yml`.
+  canonical and OpenGraph URLs use it (see `src/lib/site.ts`).

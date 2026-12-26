@@ -7,10 +7,12 @@ const nextConfig: NextConfig = {
   },
   /* No need to advertise the framework on every response. */
   poweredByHeader: false,
-  /* Keep the client demo site out of search results. Vercel adds its own
-     noindex to previews, but drops it if one ever gets a custom domain. */
+  /* Only the live site (main) belongs in search results. The dev site is the
+     production deployment of its own Vercel project, so VERCEL_ENV cannot tell
+     the two apart; the branch can. */
   headers() {
-    if (process.env.VERCEL_ENV !== "preview") return [];
+    const branch = process.env.VERCEL_GIT_COMMIT_REF;
+    if (!branch || branch === "main") return [];
     return [
       {
         source: "/:path*",
