@@ -1,6 +1,7 @@
 "use client";
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +13,7 @@ export function Tabs({
 
 /**
  * One pill-shaped line of tabs. Below `md` it is a plain bar that swipes
- * sideways, with a fade on whichever edge has more to show. From `md` up
+ * sideways, with an arrow on whichever edge has more to show. From `md` up
  * everything fits: a frosted bar with a tinted pill, and two soft glows behind
  * it to give the blur something to pick up.
  */
@@ -22,7 +23,7 @@ export function TabsList({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List>) {
   return (
-    <div className="relative isolate w-fit max-w-full">
+    <div className="group/bar relative isolate w-fit max-w-full">
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 hidden rounded-[inherit] opacity-70 blur-xl md:block"
@@ -35,7 +36,7 @@ export function TabsList({
         className="rounded-full border border-outline/12 bg-card shadow-[0_10px_28px_-18px_rgba(0,0,0,0.45)] md:border-outline/15 md:bg-card/55 md:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_16px_36px_-20px_rgba(0,0,0,0.45)] md:backdrop-blur-xl md:backdrop-saturate-150 [&>[data-slot=scroll-area-scrollbar]]:hidden"
         viewportProps={{
           className:
-            "motion-safe:scroll-smooth [mask-image:linear-gradient(to_right,transparent,#000_min(1.5rem,var(--scroll-area-overflow-x-start,0px)),#000_calc(100%-min(1.5rem,var(--scroll-area-overflow-x-end,0px))),transparent)]",
+            "motion-safe:scroll-smooth scroll-px-12 [mask-image:linear-gradient(to_right,transparent_min(2rem,var(--scroll-area-overflow-x-start,0px)),#000_min(3.5rem,var(--scroll-area-overflow-x-start,0px)),#000_calc(100%-min(3.5rem,var(--scroll-area-overflow-x-end,0px))),transparent_calc(100%-min(2rem,var(--scroll-area-overflow-x-end,0px))))]",
         }}
       >
         <TabsPrimitive.List
@@ -51,7 +52,41 @@ export function TabsList({
           {children}
         </TabsPrimitive.List>
       </ScrollArea>
+      <ScrollArrow side="start" />
+      <ScrollArrow side="end" />
     </div>
+  );
+}
+
+/**
+ * Shown only while that edge hides tabs. Out of the tab order and hidden from
+ * screen readers: the arrow keys already move through every tab.
+ */
+function ScrollArrow({ side }: { side: "start" | "end" }) {
+  const Icon = side === "start" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden
+      onClick={(event) => {
+        const viewport = event.currentTarget.parentElement?.querySelector(
+          "[data-slot=scroll-area-viewport]",
+        );
+        const step = (viewport?.clientWidth ?? 0) * 0.6;
+        viewport?.scrollBy({ left: side === "start" ? -step : step });
+      }}
+      className={cn(
+        "pointer-events-none absolute inset-y-0 z-20 flex w-11 items-center justify-center text-heading opacity-0 transition-opacity duration-200 md:hidden",
+        side === "start"
+          ? "left-0 group-has-[[data-slot=scroll-area-viewport][data-overflow-x-start]]/bar:pointer-events-auto group-has-[[data-slot=scroll-area-viewport][data-overflow-x-start]]/bar:opacity-100"
+          : "right-0 group-has-[[data-slot=scroll-area-viewport][data-overflow-x-end]]/bar:pointer-events-auto group-has-[[data-slot=scroll-area-viewport][data-overflow-x-end]]/bar:opacity-100",
+      )}
+    >
+      <span className="flex size-7 items-center justify-center rounded-full border border-outline/15 bg-outline/[0.08]">
+        <Icon className="size-4" />
+      </span>
+    </button>
   );
 }
 
