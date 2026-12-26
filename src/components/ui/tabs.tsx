@@ -12,8 +12,8 @@ export function Tabs({
 /**
  * A frosted bar with a tinted pill that slides to the active tab. The page
  * ground is flat, so two soft glows sit behind the bar to give the blur
- * something to pick up. Wraps rather than scrolls, so every tab stays visible
- * on a phone.
+ * something to pick up. Below `md` the tabs sit in an even four-column grid
+ * rather than scrolling, so every tab stays visible on a phone.
  */
 export function TabsList({
   className,
@@ -21,7 +21,7 @@ export function TabsList({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List>) {
   return (
-    <div className="relative isolate w-fit max-w-full">
+    <div className="relative isolate w-full md:w-fit md:max-w-full">
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] opacity-70 blur-xl"
@@ -33,7 +33,7 @@ export function TabsList({
       <TabsPrimitive.List
         data-slot="tabs-list"
         className={cn(
-          "relative flex flex-wrap gap-1 rounded-[1.75rem] border border-outline/15 bg-card/55 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_16px_36px_-20px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150",
+          "relative grid grid-cols-4 gap-1 rounded-[1.75rem] border border-outline/15 bg-card/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_16px_36px_-20px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150 md:flex md:flex-wrap md:p-1.5",
           className,
         )}
         {...props}
@@ -57,7 +57,7 @@ export function TabsTrigger({
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        "relative z-10 flex h-10 items-center rounded-full px-4 text-[13px] font-medium text-ink-mid transition-colors hover:bg-outline/[0.07] hover:text-heading focus-visible:rounded-full data-[active]:bg-transparent data-[active]:text-cream",
+        "relative z-10 flex h-11 min-w-0 items-center justify-center rounded-full text-[12px] min-[360px]:text-[13px] md:h-10 md:px-4 font-medium text-ink-mid transition-colors hover:bg-outline/[0.07] hover:text-heading focus-visible:rounded-full data-[active]:bg-transparent data-[active]:text-cream",
         className,
       )}
       {...props}

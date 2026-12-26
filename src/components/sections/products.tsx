@@ -101,7 +101,7 @@ export function ProductCard({
   );
 }
 
-/** Cards on desktop, list rows on phones and tablets (below `lg`). */
+/** ProductCard grid on desktop, touch-sized cards on phones and tablets (below `lg`). */
 export function ProductGrid({ products }: { products: Product[] }) {
   return (
     <>
