@@ -6,8 +6,8 @@ import { buttonStyles } from "@/components/ui/button";
 
 /**
  * Phone/tablet-only product list — rows instead of cards. Desktop keeps the
- * ProductCard grid untouched. Receives the (possibly category-filtered) list
- * from Products() so mobile and desktop stay in sync with the same filter.
+ * ProductCard grid untouched. ProductGrid hands both the same list, so mobile
+ * and desktop stay in sync.
  */
 export function MobileProductList({ products }: { products: Product[] }) {
   return (
