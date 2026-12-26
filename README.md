@@ -96,6 +96,32 @@ lets the user retry.
 Nothing in the UI layer needs to change: both the contact form and the quote drawer go
 through `submitEnquiry()` in `src/lib/enquiry.ts`, which posts to that one route.
 
+## Branches and deployment
+
+| Event | Result |
+| --- | --- |
+| PR from a feature branch into `develop` | Lint, typecheck, build |
+| Merge into `develop` | Same checks, then deploy to <https://dev-desmark-twintra.vercel.app> (client demo) |
+| PR from `develop` into `main` | Lint, typecheck, build |
+| Merge into `main` | Same checks, then deploy to <https://desmark-twintra.vercel.app> (live) |
+
+Cut feature branches from `develop`. If a check fails, nothing deploys and the
+current site stays up. It all lives in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml); Vercel's own Git
+deployments are switched off in `vercel.json`.
+
+Merge `develop` into `main` with **Create a merge commit**, not squash. Squashing
+makes the two branches diverge and causes conflicts in the next release.
+
+**GitHub Actions secrets:** `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
+
+**Vercel project settings:** Vercel Authentication off, so clients can open the dev
+site without an account, and the `EMAILJS_*` variables set for both Preview and
+Production. Enquiries sent from the dev site reach the real inbox.
+
+**Rollback:** in Vercel, open Deployments and promote the previous production
+deployment. Then revert the change in Git, or the next merge will ship it again.
+
 ## Notes
 
 - **No logo asset yet** — the original profile only had an upload placeholder, so
@@ -103,5 +129,6 @@ through `submitEnquiry()` in `src/lib/enquiry.ts`, which posts to that one route
   component when one exists.
 - **Website field** is `null` in `content/company.ts` and shows as "Coming soon";
   set it to the live domain once there is one.
-- **`metadataBase`** in `layout.tsx` is a placeholder — set it to the real domain
-  before deploying so OpenGraph URLs resolve correctly.
+- **Custom domain** — once there is one, set `NEXT_PUBLIC_SITE_URL` in Vercel so
+  canonical and OpenGraph URLs use it (see `src/lib/site.ts`), and update
+  `SITE_HOST` and the environment `url` in `.github/workflows/ci.yml`.
