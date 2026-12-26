@@ -13,6 +13,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { buttonStyles } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MobileProductList } from "./mobile-product-list";
+import { ProductTabIcon } from "./product-tab-icon";
 
 export function ProductCard({
   product,
@@ -101,7 +102,7 @@ export function ProductCard({
   );
 }
 
-/** Cards on desktop, list rows on phones and tablets (below `lg`). */
+/** ProductCard grid on desktop, touch-sized cards on phones and tablets (below `lg`). */
 export function ProductGrid({ products }: { products: Product[] }) {
   return (
     <>
@@ -144,7 +145,11 @@ export function Products() {
       <Tabs defaultValue={productTabs[0].value} className="mt-8">
         <TabsList aria-label="Product categories">
           {productTabs.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value}>
+            <TabsTrigger
+              key={tab.value}
+              value={tab.value}
+              icon={<ProductTabIcon tab={tab.value} className="size-4.5" />}
+            >
               {tab.label}
             </TabsTrigger>
           ))}
