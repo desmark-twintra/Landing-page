@@ -11,14 +11,14 @@ import { company } from "@/content/company";
    here would run the `%s · {company}` template and repeat the name. */
 export const metadata: Metadata = {
   description:
-    "Desmark Twintra LLP supplies premium Indian dried red chillies, chilli powder and named varieties (Teja, Sannam) to wholesalers, food processors and export buyers. MCA, MSME, FSSAI and GST registered.",
+    "Desmark Twintra LLP supplies Indian chillies, tamarind, garlic, dhaniya, cardamom and rice to wholesalers, retailers and food processors. MCA, MSME, FSSAI and GST registered.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: "/",
     title: `${company.name} — ${company.tagline}`,
     description:
-      "Premium Indian dried red chillies, chilli powder and named varieties — traded by a fully registered agricultural trading LLP.",
+      "Indian chillies, tamarind, garlic, dhaniya, cardamom and rice — traded by a fully registered agricultural trading LLP.",
     images: [OG_IMAGE],
   },
 };

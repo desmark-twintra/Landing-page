@@ -1,5 +1,5 @@
 import { certifications, company, contact } from "@/content/company";
-import type { Product } from "@/content/products";
+import { getProduct, type Product } from "@/content/products";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -52,6 +52,12 @@ export const organizationJsonLd = {
     "Chilli powder",
     "Teja chilli",
     "Sannam chilli",
+    "Gundu chilli",
+    "Tamarind",
+    "Garlic",
+    "Coriander seed",
+    "Green cardamom",
+    "Rice",
     "Agricultural commodity trading",
   ],
   /* The four active government registrations, as verifiable credentials. */
@@ -101,8 +107,11 @@ export function productJsonLd(product: Product) {
   };
 }
 
-/** Home → Products → {product}, matching the real route hierarchy. */
+/** Home → Products → {main product, for a variety} → {product}. */
 export function breadcrumbJsonLd(product: Product) {
+  const parent = product.line ? getProduct(product.line) : undefined;
+  const trail = parent ? [parent, product] : [product];
+
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -114,17 +123,17 @@ export function breadcrumbJsonLd(product: Product) {
         name: "Products",
         item: `${SITE_URL}/products`,
       },
-      {
+      ...trail.map((entry, i) => ({
         "@type": "ListItem",
-        position: 3,
-        name: product.name,
-        item: `${SITE_URL}/products/${product.slug}`,
-      },
+        position: i + 3,
+        name: entry.name,
+        item: `${SITE_URL}/products/${entry.slug}`,
+      })),
     ],
   };
 }
 
-/** The six traded lines, as an ordered list on /products. */
+/** Every product page, as an ordered list on /products. */
 export function productListJsonLd(products: Product[]) {
   return {
     "@context": "https://schema.org",

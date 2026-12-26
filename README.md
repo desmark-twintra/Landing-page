@@ -26,7 +26,8 @@ src/
 
   content/                    ALL COPY LIVES HERE — edit text without touching JSX
     company.ts                Name, tagline, contact details, certifications, nav, about
-    products.ts               6 product lines + shared trade terms
+    products.ts               Chilli lines, services, tabs + shared trade terms
+    catalogue/                One file per product line (main page + varieties)
     journey.ts                3-phase roadmap
     why.ts                    "Why Choose Us" cards
     vision-mission.ts         Vision & Mission

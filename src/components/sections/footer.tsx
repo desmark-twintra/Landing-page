@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { company, contact, navLinks, certifications } from "@/content/company";
-import { products } from "@/content/products";
+import { mainProducts, tradeServices } from "@/content/products";
 import { Container } from "@/components/ui/container";
 import { BrandMark } from "@/components/ui/brand-mark";
 
@@ -58,7 +58,7 @@ export function Footer() {
               Products
             </h2>
             <ul className="mt-4 space-y-2.5">
-              {products.map((product) => (
+              {[...mainProducts, ...tradeServices].map((product) => (
                 <li key={product.slug}>
                   <Link
                     href={`/products/${product.slug}`}
