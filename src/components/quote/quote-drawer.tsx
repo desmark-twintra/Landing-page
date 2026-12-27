@@ -1,76 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/hydration";
 import { X } from "lucide-react";
 import { EnquiryForm } from "./enquiry-form";
-import { getProduct } from "@/content/products";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useScrollViewport } from "@/components/scroll-viewport-context";
+import { useModalPanel } from "@/lib/use-modal-panel";
 
 export function QuoteDrawer({
   open,
-  product,
   onClose,
 }: {
   open: boolean;
-  product?: string;
   onClose: () => void;
 }) {
   const reduced = useReducedMotionSafe();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const viewportRef = useScrollViewport();
-
-  // Close on Escape, and keep Tab focus inside the panel while it is open.
-  useEffect(() => {
-    if (!open) return;
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
-
-      if (e.key !== "Tab" || !panelRef.current) return;
-
-      const focusables = panelRef.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([tabindex="-1"]), select, textarea, [tabindex]:not([tabindex="-1"])',
-      );
-      if (focusables.length === 0) return;
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
-  // Lock app scroll behind the drawer.
-  useEffect(() => {
-    if (!open) return;
-    const el = viewportRef.current;
-    closeRef.current?.focus();
-    if (!el) return;
-    const previous = el.style.overflow;
-    el.style.overflow = "hidden";
-    return () => {
-      el.style.overflow = previous;
-    };
-  }, [open, viewportRef]);
-
-  const matched = product ? getProduct(product) : undefined;
-  const displayName = matched?.name ?? product;
+  useModalPanel({ open, onClose, panelRef, initialFocusRef: closeRef });
 
   return (
     <AnimatePresence>
@@ -80,7 +28,7 @@ export function QuoteDrawer({
             type="button"
             aria-label="Close quote panel"
             onClick={onClose}
-            className="absolute inset-0 h-full w-full cursor-default bg-violet-900/45 backdrop-blur-[3px]"
+            className="absolute inset-0 h-full w-full bg-violet-900/45 backdrop-blur-[3px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -116,13 +64,8 @@ export function QuoteDrawer({
                     id="quote-drawer-title"
                     className="mt-2 font-display text-2xl leading-tight text-panel-ink sm:text-[1.75rem]"
                   >
-                    {displayName ?? "Tell us what you need"}
+                    Tell us what you need
                   </h2>
-                  {matched && (
-                    <p className="mt-2 max-w-sm text-[13.5px] leading-relaxed text-panel-ink/60">
-                      {matched.summary}
-                    </p>
-                  )}
                 </div>
 
                 <button
@@ -138,13 +81,8 @@ export function QuoteDrawer({
             </header>
 
             <ScrollArea className="flex-1" viewportProps={{ className: "px-6 py-7 sm:px-8" }}>
-              <EnquiryForm
-                presetProduct={matched?.name ?? product}
-                compact
-                onSuccess={() => {
-                  // Leave the confirmation on screen; the user closes when ready.
-                }}
-              />
+              {/* On success the form shows its confirmation; the user closes when ready. */}
+              <EnquiryForm compact />
             </ScrollArea>
           </motion.div>
         </div>
