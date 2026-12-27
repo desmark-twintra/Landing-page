@@ -5,16 +5,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { AnimatePresence, motion } from "motion/react";
-import { FileText, Menu, Phone, X } from "lucide-react";
+import { Menu, Phone, ShoppingCart, X } from "lucide-react";
 import { company, contact, navLinks } from "@/content/company";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { whatsappHref } from "@/lib/whatsapp";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { QuoteButton } from "@/components/quote/quote-button";
-import { useQuote } from "@/components/quote/quote-provider";
 import { Container } from "@/components/ui/container";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { useScrollViewport } from "@/components/scroll-viewport-context";
+import { useCart } from "@/lib/use-cart";
 import { useHasMounted, useReducedMotionSafe } from "@/lib/hydration";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +27,7 @@ export function SiteHeader() {
 
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { enquiryList, openList } = useQuote();
+  const { items } = useCart();
 
   // The server has no idea which theme will win, so the toggle can't render
   // until after hydration without risking a mismatch.
@@ -76,7 +76,8 @@ export function SiteHeader() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
 
-  const solid = scrolled || menuOpen;
+  // The cart has no hero band for a transparent header to sit on.
+  const solid = scrolled || menuOpen || pathname === "/cart";
 
   return (
     <header
@@ -159,43 +160,35 @@ export function SiteHeader() {
             />
           )}
 
-          <div className="relative hidden lg:inline-flex">
-            <QuoteButton
-              variant={solid ? "primary" : "glass"}
-              size="sm"
-              interactive
-              className="inline-flex"
-            />
-            {enquiryList.length > 0 && (
-              <button
-                type="button"
-                onClick={openList}
-                aria-label={`Enquiry list, ${enquiryList.length} selected`}
-                className="absolute -right-1 -top-1 flex size-4.5 items-center justify-center rounded-full bg-chilli text-[10px] font-semibold text-cream"
-              >
-                {enquiryList.length}
-              </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={openList}
-            aria-label={`Enquiry list${enquiryList.length ? `, ${enquiryList.length} selected` : ""}`}
+          <Link
+            href="/cart"
+            onClick={() => setMenuOpen(false)}
+            aria-label={
+              items.length > 0
+                ? `Cart, ${items.length} product${items.length === 1 ? "" : "s"}`
+                : "Cart, empty"
+            }
             className={cn(
-              "relative flex size-10 items-center justify-center rounded-full border transition-colors lg:hidden",
+              "relative flex size-10 items-center justify-center rounded-full border transition-colors",
               solid
                 ? "border-outline/15 text-heading hover:bg-outline/[0.06]"
                 : "border-panel-ink/20 text-panel-ink hover:bg-panel-ink/10",
             )}
           >
-            <FileText className="size-4.5" aria-hidden />
-            {enquiryList.length > 0 && (
-              <span className="absolute -right-1 -top-1 flex size-4.5 items-center justify-center rounded-full bg-chilli text-[10px] font-semibold text-cream">
-                {enquiryList.length}
+            <ShoppingCart className="size-4.5" aria-hidden />
+            {items.length > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-chilli px-1 text-[10px] font-semibold tabular-nums text-cream">
+                {items.length}
               </span>
             )}
-          </button>
+          </Link>
+
+          <QuoteButton
+            variant={solid ? "primary" : "glass"}
+            size="sm"
+            interactive
+            className="hidden lg:inline-flex"
+          />
 
           <button
             type="button"

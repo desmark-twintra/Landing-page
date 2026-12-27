@@ -6,8 +6,9 @@ import { organizationJsonLd, webSiteJsonLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/json-ld";
 import { SiteHeader } from "@/components/sections/site-header";
 import { MobileCtaBar } from "@/components/sections/mobile-cta-bar";
-import { DesktopEnquireBar } from "@/components/sections/desktop-enquire-bar";
+import { DesktopWhatsAppButton } from "@/components/sections/desktop-whatsapp-button";
 import { Footer } from "@/components/sections/footer";
+import { CartProvider } from "@/components/cart/cart-provider";
 import { QuoteProvider } from "@/components/quote/quote-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ScrollViewportProvider } from "@/components/scroll-viewport-context";
@@ -124,13 +125,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <ScrollViewportProvider>
             <QuoteProvider>
-              <SiteHeader />
-              <AppScrollArea>
-                <main className="flex-1">{children}</main>
-                <Footer />
-              </AppScrollArea>
-              <MobileCtaBar />
-              <DesktopEnquireBar />
+              <CartProvider>
+                <SiteHeader />
+                <AppScrollArea>
+                  <main className="flex-1">{children}</main>
+                  <Footer />
+                </AppScrollArea>
+                <MobileCtaBar />
+                <DesktopWhatsAppButton />
+              </CartProvider>
             </QuoteProvider>
           </ScrollViewportProvider>
         </ThemeProvider>
