@@ -10,9 +10,30 @@ export type ProductGroup =
 
 export type LabelledValue = { label: string; value: string };
 
+/**
+ * Measured or contractual facts, shown on the product page and in its JSON-LD.
+ * Fill one in only once the client has confirmed it; a blank or missing field is
+ * hidden. Varieties do not inherit these, since they differ by variety.
+ */
+export type ProductSpecs = {
+  /** Chillies only, e.g. "<low>–<high> SHU". */
+  heatLevel?: string;
+  /** With its unit, e.g. ASTA for chillies. */
+  colourValue?: string;
+  /** With the % sign, and "max" if it is a limit. */
+  moisture?: string;
+  packingSizes?: string;
+  /** With its unit, kg or tonnes. */
+  minimumOrder?: string;
+  sourceRegion?: string;
+};
+
 export type Product = {
   slug: string;
   name: string;
+  /** Search-result title, before "· Desmark Twintra LLP". Defaults to
+      "{name} Supplier". */
+  seoTitle?: string;
   group: ProductGroup;
   category: string;
   summary: string;
@@ -28,6 +49,7 @@ export type Product = {
   tags: string[];
   /** Product-level attributes. Values stay buyer-negotiated — no fixed claims. */
   attributes: LabelledValue[];
+  specs?: ProductSpecs;
   /** Overrides the shared trade terms where a line has its own. */
   tradeTerms?: LabelledValue[];
   /** Slug of the main product this is a variety of. */
@@ -44,7 +66,15 @@ export type Product = {
 /** A variety as authored. The rest is inherited from its main product. */
 export type VarietyInput = Pick<
   Product,
-  "slug" | "name" | "category" | "summary" | "description" | "imageAlt" | "tags"
+  | "slug"
+  | "name"
+  | "seoTitle"
+  | "category"
+  | "summary"
+  | "description"
+  | "imageAlt"
+  | "tags"
+  | "specs"
 > & {
   form: string;
   checks: string;

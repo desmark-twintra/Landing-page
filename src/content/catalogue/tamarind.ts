@@ -4,6 +4,7 @@ export const tamarind: ProductLine = {
   main: {
     slug: "tamarind",
     name: "Tamarind",
+    seoTitle: "Tamarind Wholesale Supplier in Chennai",
     group: "tamarind",
     category: "Produce & Food Ingredient",
     summary:

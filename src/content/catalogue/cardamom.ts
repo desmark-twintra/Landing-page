@@ -5,6 +5,7 @@ export const cardamom: ProductLine = {
   main: {
     slug: "cardamom",
     name: "Cardamom",
+    seoTitle: "Green Cardamom Wholesale Supplier",
     group: "cardamom",
     category: "Premium Aromatic Spice",
     summary:

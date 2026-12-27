@@ -8,13 +8,13 @@ import { JsonLd } from "@/components/json-ld";
 import { productListJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = {
-  title: "Products",
+  title: productsIntro.metaTitle,
   description: productsIntro.metaDescription,
   alternates: { canonical: "/products" },
   openGraph: {
     type: "website",
     url: "/products",
-    title: `Products · ${company.name}`,
+    title: `${productsIntro.metaTitle} · ${company.name}`,
     description: productsIntro.metaDescription,
     images: [OG_IMAGE],
   },

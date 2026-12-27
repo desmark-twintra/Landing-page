@@ -4,6 +4,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import {
+  getAttributes,
   getProduct,
   getRelated,
   getVarieties,
@@ -31,13 +32,16 @@ export async function generateMetadata(
 
   if (!product) return { title: "Product not found" };
 
+  const title = product.seoTitle ?? `${product.name} Supplier`;
+  const description = `${product.summary} Supplied in bulk by ${company.name}, Chennai.`;
+
   return {
-    title: product.name,
-    description: product.summary,
+    title,
+    description,
     alternates: { canonical: `/products/${product.slug}` },
     openGraph: {
-      title: `${product.name} · ${company.name}`,
-      description: product.summary,
+      title: `${title} · ${company.name}`,
+      description,
       type: "article",
       url: `/products/${product.slug}`,
     },
@@ -87,7 +91,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                 src={product.image}
                 alt={product.imageAlt ?? product.name}
                 fill
-                priority
+                preload
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 className="object-cover"
               />
@@ -165,7 +169,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                 </h2>
               </div>
               <dl>
-                {product.attributes.map((attr) => (
+                {getAttributes(product).map((attr) => (
                   <div
                     key={attr.label}
                     className="flex flex-col gap-1 border-b border-cream-line px-6 py-4 last:border-b-0 sm:flex-row sm:items-baseline sm:gap-6"
