@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 import { useController, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Check, Loader2, TriangleAlert } from "lucide-react";
+import { ArrowRight, Loader2, TriangleAlert } from "lucide-react";
 import {
   BUYER_TYPES,
+  cartEnquiryFormSchema,
   enquiryDefaults,
   enquirySchema,
   type EnquiryInput,
 } from "@/lib/schemas";
 import { submitEnquiry } from "@/lib/enquiry";
-import { products, getProduct } from "@/content/products";
-import { contact } from "@/content/company";
-import { useQuote } from "./quote-provider";
+import { cartItemLabel, formatKg, type CartDetails } from "@/lib/cart";
+import { clearCart, useCart } from "@/lib/use-cart";
+import { products } from "@/content/products";
+import { EnquirySent } from "./enquiry-sent";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -40,61 +42,42 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
+/**
+ * One form, two shapes. With products in the cart it lists them and asks where
+ * to deliver, and the message becomes an optional note. With an empty cart it is
+ * a general enquiry, where the buyer names a product or describes what they need.
+ */
 export function EnquiryForm({
-  /** Pre-selects a product when opened from a catalogue card. */
-  presetProduct,
-  /** Hides the product/quantity block on the general contact form. */
-  showProductFields = true,
+  /**
+   * Set by the cart page, which lists the products and collects these itself so
+   * that WhatsApp gets them too. The form then only asks who the buyer is.
+   */
+  cartDetails,
   compact = false,
+  autoFocus = false,
   onSuccess,
 }: {
-  presetProduct?: string;
-  showProductFields?: boolean;
+  cartDetails?: CartDetails;
   compact?: boolean;
+  autoFocus?: boolean;
   onSuccess?: () => void;
 }) {
   const uid = useId();
   const [status, setStatus] = useState<"idle" | "sent">("idle");
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const { enquiryList, clearEnquiryList } = useQuote();
-  const listedNames = useMemo(
-    () =>
-      enquiryList
-        .map((slug) => getProduct(slug)?.name)
-        .filter((n): n is string => Boolean(n)),
-    [enquiryList],
-  );
-
-  /**
-   * The enquiry list is client-only state, layered on top of the existing
-   * single-`product` schema rather than changing it: one listed item
-   * preselects that product like `presetProduct` always did; two or more get
-   * folded into the default message text instead.
-   */
-  function listAwareDefaults(): EnquiryInput {
-    if (presetProduct) return { ...enquiryDefaults, product: presetProduct };
-    if (listedNames.length === 1) {
-      return { ...enquiryDefaults, product: listedNames[0] };
-    }
-    if (listedNames.length > 1) {
-      return {
-        ...enquiryDefaults,
-        message: `Interested in: ${listedNames.join(", ")}\n\n`,
-      };
-    }
-    return { ...enquiryDefaults, product: "" };
-  }
+  const { items } = useCart();
+  const hasCart = items.length > 0;
 
   const {
     register,
     control,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting },
   } = useForm<EnquiryInput>({
-    resolver: zodResolver(enquirySchema),
-    defaultValues: listAwareDefaults(),
+    resolver: zodResolver(hasCart ? cartEnquiryFormSchema : enquirySchema),
+    defaultValues: enquiryDefaults,
   });
 
   const buyerTypeField = useController({ control, name: "buyerType" });
@@ -106,17 +89,9 @@ export function EnquiryForm({
   // opts the whole component out of React Compiler memoization.
   const quantityValue = useWatch({ control, name: "quantity" });
 
-  // Keep the form's defaults in step with the list while the buyer hasn't
-  // started typing — e.g. they add products, then scroll straight to Contact.
-  useEffect(() => {
-    if (isDirty) return;
-    reset(listAwareDefaults());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listedNames.join("|")]);
-
   async function onSubmit(values: EnquiryInput) {
     setServerError(null);
-    const result = await submitEnquiry(values);
+    const result = await submitEnquiry({ ...values, ...cartDetails }, items);
 
     if (!result.ok) {
       setServerError(result.error);
@@ -124,50 +99,42 @@ export function EnquiryForm({
     }
 
     setStatus("sent");
-    clearEnquiryList();
-    reset({ ...enquiryDefaults, product: presetProduct ?? "" });
+    reset(enquiryDefaults);
     onSuccess?.();
+    clearCart();
   }
 
   if (status === "sent") {
     return (
-      <div className="flex flex-col items-center rounded-2xl border border-success/25 bg-success/[0.06] px-6 py-12 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-success/15 text-success">
-          <Check className="size-6" aria-hidden />
-        </span>
-        <h3 className="mt-5 font-display text-2xl text-heading">Enquiry received</h3>
-        <p className="mt-2 max-w-sm text-sm leading-relaxed text-ink-mid">
-          Thank you — we&apos;ve got your details and will come back to you personally.
-          For anything urgent, reach us at{" "}
-          <a
-            href={`mailto:${contact.email}`}
-            className="font-medium text-accent underline underline-offset-2"
+      <EnquirySent
+        action={
+          <button
+            type="button"
+            onClick={() => setStatus("idle")}
+            className="mt-6 text-[13px] font-medium text-heading underline underline-offset-4 hover:text-accent"
           >
-            {contact.email}
-          </a>
-          .
-        </p>
-        <button
-          type="button"
-          onClick={() => setStatus("idle")}
-          className="mt-6 text-[13px] font-medium text-heading underline underline-offset-4 hover:text-accent"
-        >
-          Send another enquiry
-        </button>
-      </div>
+            Send another enquiry
+          </button>
+        }
+      />
     );
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
-      {!presetProduct && listedNames.length > 0 && (
-        <div className="rounded-xl bg-cream-deep/60 px-4 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-            On your enquiry list
-          </p>
-          <p className="mt-1 text-[14px] leading-[1.45] text-heading">
-            {listedNames.join(" · ")}
-          </p>
+      {!cartDetails && hasCart && (
+        <div className="rounded-xl bg-cream-deep/60 px-4 py-3.5">
+          <p className="text-[13px] font-medium text-heading">From your cart</p>
+          <ul className="mt-2 space-y-1.5 text-[14px] leading-[1.45] text-ink-mid">
+            {items.map((item) => (
+              <li key={item.slug} className="flex justify-between gap-4">
+                <span className="min-w-0">{cartItemLabel(item.slug)}</span>
+                <span className="shrink-0 tabular-nums text-heading">
+                  {formatKg(item.quantity)}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -180,6 +147,7 @@ export function EnquiryForm({
             id={`${uid}-name`}
             type="text"
             autoComplete="name"
+            autoFocus={autoFocus}
             placeholder="Full name"
             className={fieldBase}
             aria-required="true"
@@ -270,7 +238,29 @@ export function EnquiryForm({
         <FieldError id={`${uid}-buyer-err`} message={errors.buyerType?.message} />
       </div>
 
-      {showProductFields && (
+      {!cartDetails && hasCart && (
+        <div>
+          <label htmlFor={`${uid}-delivery`} className={labelBase}>
+            Delivery city
+          </label>
+          <input
+            id={`${uid}-delivery`}
+            type="text"
+            autoComplete="address-level2"
+            placeholder="e.g. Chennai"
+            className={fieldBase}
+            aria-invalid={!!errors.deliveryLocation}
+            aria-describedby={errors.deliveryLocation ? `${uid}-delivery-err` : undefined}
+            {...register("deliveryLocation")}
+          />
+          <FieldError
+            id={`${uid}-delivery-err`}
+            message={errors.deliveryLocation?.message}
+          />
+        </div>
+      )}
+
+      {!hasCart && (
         <div className={cn("grid gap-5", !compact && "sm:grid-cols-2")}>
           <div>
             <label htmlFor={`${uid}-product`} className={labelBase}>
@@ -325,16 +315,26 @@ export function EnquiryForm({
         </div>
       )}
 
-      <div>
+      <div className={cn(cartDetails && "hidden")}>
         <label htmlFor={`${uid}-message`} className={labelBase}>
-          Your requirement <span className="text-accent">*</span>
+          {hasCart ? (
+            "Note (optional)"
+          ) : (
+            <>
+              Your requirement <span className="text-accent">*</span>
+            </>
+          )}
         </label>
         <textarea
           id={`${uid}-message`}
-          rows={compact ? 4 : 5}
-          placeholder="Tell us about grade, packing, delivery location and timeline — whatever you already know."
+          rows={hasCart ? 3 : compact ? 4 : 5}
+          placeholder={
+            hasCart
+              ? "Grade, packing or timeline, if you already know."
+              : "Tell us about grade, packing, delivery location and timeline — whatever you already know."
+          }
           className={cn(fieldBase, "resize-y")}
-          aria-required="true"
+          aria-required={!hasCart}
           aria-invalid={!!errors.message}
           aria-describedby={errors.message ? `${uid}-message-err` : undefined}
           {...register("message")}
@@ -367,7 +367,7 @@ export function EnquiryForm({
             </>
           ) : (
             <>
-              Send enquiry
+              {hasCart ? "Request a Quote" : "Send enquiry"}
               <ArrowRight className="size-4" aria-hidden />
             </>
           )}

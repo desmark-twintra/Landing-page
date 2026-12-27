@@ -1,8 +1,6 @@
 "use client";
 
-import { MessageSquare } from "lucide-react";
 import { company } from "@/content/company";
-import { QuoteButton } from "@/components/quote/quote-button";
 import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
 import { cn } from "@/lib/utils";
 import { useHeroIntro } from "./hero-intro-context";
@@ -15,7 +13,7 @@ import { useHeroIntro } from "./hero-intro-context";
  * conditional rendering. The heading has to stay in the document and in the
  * accessibility tree throughout: it is the page's `h1`, and removing it would
  * cost both screen-reader users and search engines. `pointer-events-none`
- * covers the matching hazard, that the enquiry button would otherwise be
+ * covers the matching hazard, that the products button would otherwise be
  * clickable while invisible.
  */
 export function HeroContent() {
@@ -57,12 +55,7 @@ export function HeroContent() {
       </p>
 
       <div className="mt-[clamp(1.25rem,3vh,2.25rem)] flex flex-wrap items-center gap-3">
-        <QuoteButton variant="primary" size="lg">
-          <MessageSquare className="size-4" aria-hidden />
-          Start an Enquiry
-        </QuoteButton>
-
-        <InteractiveHoverLink href="/products" variant="glass" size="lg">
+        <InteractiveHoverLink href="/products" variant="primary" size="lg">
           View Products
         </InteractiveHoverLink>
       </div>

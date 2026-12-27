@@ -139,6 +139,25 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Tailwind v4 leaves buttons on the arrow cursor. `:where` keeps this at zero
+     specificity, so any `cursor-*` class or disabled style still wins. */
+  :where(
+      button,
+      summary,
+      select,
+      label[for],
+      label:has(input[type="radio"], input[type="checkbox"]),
+      input[type="radio"],
+      input[type="checkbox"],
+      [role="button"],
+      [role="tab"],
+      [role="option"],
+      [role="menuitem"],
+      [role="combobox"]
+    ):where(:not(:disabled, [aria-disabled="true"], [data-disabled])) {
+    cursor: pointer;
+  }
+
   /* AppScrollArea's viewport is the real scrolling box, so the smooth-scroll
      and anchor-offset behavior that used to live on html lives here instead. */
   .app-scroll-viewport {

@@ -2,11 +2,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import {
+  isService,
   productTabs,
   productsIntro,
   tradeTerms,
   type Product,
 } from "@/content/products";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Reveal } from "@/components/ui/reveal";
@@ -80,13 +82,13 @@ export function ProductCard({
             ))}
           </ul>
 
-          <div className="mt-auto pt-6">
+          <div className="mt-auto flex items-center gap-2.5 pt-6">
             <Link
               href={`/products/${product.slug}`}
               className={buttonStyles({
                 variant: "outline",
                 size: "md",
-                className: "group/link w-full",
+                className: "group/link min-w-0 flex-1",
               })}
             >
               View Details
@@ -95,6 +97,7 @@ export function ProductCard({
                 aria-hidden
               />
             </Link>
+            {!isService(product) && <AddToCartButton slug={product.slug} iconOnly />}
           </div>
         </div>
       </div>

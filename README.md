@@ -19,10 +19,11 @@ bun run lint   # eslint
 src/
   app/
     page.tsx                  Landing page — all sections, anchor navigation
-    layout.tsx                Fonts, metadata, JSON-LD, header/footer, quote provider
+    layout.tsx                Fonts, metadata, JSON-LD, header/footer, cart + quote providers
     not-found.tsx             Custom 404 on the violet hero surface
     products/[slug]/page.tsx  Per-product detail (statically generated)
-    api/quote/route.ts        Enquiry endpoint — validates and logs (see below)
+    cart/page.tsx             Cart — edit quantities, then quote / WhatsApp / call
+    api/quote/route.ts        Enquiry endpoint — validates and emails (see below)
 
   content/                    ALL COPY LIVES HERE — edit text without touching JSX
     company.ts                Name, tagline, contact details, certifications, nav, about
@@ -37,10 +38,13 @@ src/
     ui/                       Container, Section, SectionHeading, Button, Badge,
                               BrandMark, Reveal (scroll-in wrapper)
     sections/                 One file per page section
-    quote/                    Enquiry form, quote drawer, provider, trigger button
+    cart/                     Add-to-cart button and popup, kg field, cart page view
+    quote/                    Enquiry form, header quote drawer, provider, trigger button
 
   lib/
-    schemas.ts                Single zod schema for the enquiry payload
+    cart.ts                   Cart rules and labels, shared by browser and API
+    use-cart.ts               The live cart (localStorage) and its hook
+    schemas.ts                zod schemas for the enquiry payload
     enquiry.ts                Client-side submit entry point
     utils.ts                  cn() class merger
 ```
@@ -76,6 +80,22 @@ blocks first paint. Product gradients live on each product in `content/products.
 
 Every animation is gated behind `prefers-reduced-motion`.
 
+## The cart
+
+Buyers add products with a quantity in kg, then send the whole list from `/cart` as a
+quote request, a pre-written WhatsApp message, or a call. There are no prices and no
+payment. The cart lives in the buyer's own browser (`localStorage`); nothing is stored
+on the server.
+
+- A main product (e.g. Rice) asks for a variety first. "Not sure yet" adds the main
+  product itself, shown as "Rice (variety to be advised)".
+- Delivery city and requests are typed in the cart itself, so the quote form and the
+  WhatsApp message both carry them.
+- Products in the `services` group can't be added; their pages link to `/contact`.
+- "Request Quote" lives only in the header. Its form attaches the cart automatically.
+- The cart empties after a quote is sent, but not after WhatsApp, since the site can't
+  tell whether that message was sent.
+
 ## The contact form
 
 The enquiry UI works end to end and delivers real mail via
@@ -94,8 +114,10 @@ lets the user retry.
 **Credentials** live in `.env` (git-ignored); see `.env.example` for the five
 `EMAILJS_*` keys. None are `NEXT_PUBLIC_*`, so the private key stays server-side.
 
-Nothing in the UI layer needs to change: both the contact form and the quote drawer go
-through `submitEnquiry()` in `src/lib/enquiry.ts`, which posts to that one route.
+The contact form, the quote drawer and the cart page all go through `submitEnquiry()` in
+`src/lib/enquiry.ts`, which posts to that one route. Cart items are written into the
+template's existing `product`, `quantity` and `message` fields, so the EmailJS template
+needs no changes.
 
 ## Branches and deployment
 

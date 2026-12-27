@@ -194,7 +194,7 @@ function expandLine({ main, packaging, varieties }: ProductLine): Product[] {
   ];
 }
 
-const isService = (product: Product) => product.group === "services";
+export const isService = (product: Product) => product.group === "services";
 
 /** Every product with a page of its own — routes, sitemap and enquiry options. */
 export const products: Product[] = [
