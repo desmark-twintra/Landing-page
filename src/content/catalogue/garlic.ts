@@ -4,6 +4,7 @@ export const garlic: ProductLine = {
   main: {
     slug: "garlic",
     name: "Garlic",
+    seoTitle: "Garlic Wholesale Supplier in Chennai",
     group: "garlic",
     category: "Spice & Agricultural Produce",
     summary:

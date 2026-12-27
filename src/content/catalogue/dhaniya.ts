@@ -6,6 +6,7 @@ export const dhaniya: ProductLine = {
   main: {
     slug: "dhaniya",
     name: "Dhaniya",
+    seoTitle: "Coriander Seeds (Dhaniya) Supplier",
     group: "dhaniya",
     category: "Whole Spice",
     summary:

@@ -4,6 +4,7 @@ export const gundumolagai: ProductLine = {
   main: {
     slug: "gundumolagai",
     name: "Gundumolagai",
+    seoTitle: "Gundu Chilli (Gundumolagai) Supplier",
     group: "chilli",
     category: "Named Chilli Variety",
     summary:
@@ -80,6 +81,7 @@ export const gundumolagai: ProductLine = {
     {
       slug: "salem-gundu",
       name: "Salem Gundu Type",
+      seoTitle: "Salem Gundu Chilli Supplier",
       category: "Regional Trade Type",
       summary:
         "Regional-market Gundu chilli offering, selected according to buyer preferences for pod size, colour, and pungency.",

@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { assertSiteUrl } from "./src/lib/site";
 
 const nextConfig: NextConfig = {
   images: {
@@ -22,4 +24,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_BUILD) assertSiteUrl();
+  return nextConfig;
+}

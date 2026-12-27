@@ -10,16 +10,17 @@ import { Compliance } from "@/components/sections/compliance";
 import { JsonLd } from "@/components/json-ld";
 import { aboutPageJsonLd } from "@/lib/structured-data";
 
-const aboutDescription = `${company.name} — a government-registered agricultural trading partnership specialising in Indian chillies, built on compliance, quality-driven sourcing and transparent trade.`;
+const aboutTitle = "About Our Chennai Trading Company";
+const aboutDescription = `${company.name} is a Chennai-based agricultural trading company supplying Indian chillies, spices and rice. MCA, MSME, FSSAI and GST registered.`;
 
 export const metadata: Metadata = {
-  title: "About Us",
+  title: aboutTitle,
   description: aboutDescription,
   alternates: { canonical: "/about" },
   openGraph: {
     type: "website",
     url: "/about",
-    title: `About Us · ${company.name}`,
+    title: `${aboutTitle} · ${company.name}`,
     description: aboutDescription,
     images: [OG_IMAGE],
   },

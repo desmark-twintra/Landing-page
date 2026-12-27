@@ -20,26 +20,19 @@ const useIsomorphicLayoutEffect =
 /**
  * The hero's clock, and which product it is showing.
  *
- * On a full page load one product lands centred and alone, holds, then travels
- * into its grid cell while the copy fades up behind it. Both the animation and
- * the copy need the same timeline, so the requestAnimationFrame loop lives here
- * rather than in either of them. Once that has finished, the products rotate in
- * place: no fall, and never two on screen at once.
+ * On a full page load the first product drops into its slot and lands with a
+ * burst of dust; after that the products rotate in place, never two on screen at
+ * once. The copy takes no part in the intro: it is readable from the first
+ * painted frame, which is also why every load opens on the product the server
+ * rendered. Starting on another one would change the headline under the reader.
  *
- * The product is chosen by the script in the root layout, which stamps
- * `data-hero-product` on <html> before first paint. That attribute stays the
- * source of truth for the colours and the image (see globals.css); the state
- * here mirrors it for everything React renders.
+ * `data-hero-product` on <html> is the source of truth for the colours and the
+ * image (see globals.css); the state here mirrors it for everything React
+ * renders. It is absent until the first rotation, which means chilli.
  */
 
 /** Seconds into the entry when the pile lands and the dust fires. */
 export const IMPACT = 0.55;
-/** The centred beauty beat ends; the pile starts moving. */
-export const HOLD_END = 1.7;
-/** The pile has arrived in its slot. */
-export const MOVE_END = 3.0;
-/** Copy begins revealing — slightly before arrival, so the page is not dead. */
-export const CONTENT = 2.75;
 /** Everything settled; only the idle float continues past here. */
 export const ENTRY_END = 3.6;
 
@@ -57,15 +50,8 @@ let introPlayed = false;
 type HeroIntro = {
   /** Elapsed seconds since the intro started. */
   T: number;
-  /** True once the copy should be visible and interactive. */
-  revealed: boolean;
-  /** Pixels the pile must shift to sit centred in the viewport. On desktop the
-      correction is horizontal; when the hero stacks it is mostly vertical,
-      because the hidden copy still occupies its grid row. */
-  offset: number;
-  offsetY: number;
-  /** Ref for the element whose centre is measured against the viewport. */
-  measureRef: React.RefObject<HTMLDivElement | null>;
+  /** Ref for the image slot, whose width scales the animation. */
+  slotRef: React.RefObject<HTMLDivElement | null>;
   product: HeroProduct;
   /** True while the outgoing product fades away, before `product` changes. */
   swapping: boolean;
@@ -105,16 +91,19 @@ function imageReady(index: number) {
   return Promise.race([img.decode().catch(() => {}), wait(IMAGE_WAIT_MS)]);
 }
 
+/** Lets the pile show. The head script hides it until its drop is due. */
+function showPile() {
+  document.documentElement.removeAttribute("data-hero-pile-hidden");
+}
+
 export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotionSafe();
-  const measureRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
 
   /* The server cannot know whether the intro has played, so it renders the
-     settled, content-visible frame — the same one a returning visitor gets.
+     settled frame — the same one a returning visitor gets.
      The intro, if it runs, starts in an effect below. */
   const [T, setT] = useState(ENTRY_END);
-  const [offset, setOffset] = useState(0);
-  const [offsetY, setOffsetY] = useState(0);
 
   const [active, setActive] = useState(0);
   const [swapping, setSwapping] = useState(false);
@@ -126,37 +115,10 @@ export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
   /* Bumped by every change of product, so an overtaken one knows to give up. */
   const swapId = useRef(0);
 
-  /**
-   * Distance from the pile's own centre to the centre of the viewport, on both
-   * axes. Both are needed: on desktop the correction is horizontal (the pile
-   * sits in the right-hand column), while on a stacked layout it is mostly
-   * vertical, because the hidden copy still reserves its grid row and pushes
-   * the pile into the lower half of the screen.
-   */
-  const measure = useCallback(() => {
-    const el = measureRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    setOffset(rect.left + rect.width / 2 - window.innerWidth / 2);
-    setOffsetY(rect.top + rect.height / 2 - window.innerHeight / 2);
-  }, []);
-
-  /**
-   * Rewind before the browser paints.
-   *
-   * The server has to emit the settled, content-visible frame — it cannot know
-   * which product this visitor is due, and shipping hidden copy would put
-   * the `h1` out of reach of anything that does not run scripts. That leaves a
-   * window where the finished hero is in the DOM but the intro is about to
-   * start, and a plain `useEffect` runs *after* paint, so the copy flashed on
-   * screen for a frame before hiding.
-   *
-   * `useLayoutEffect` commits synchronously between mutation and paint, so the
-   * rewind lands in the same frame the browser first draws. Measuring here too
-   * means the pile is already centred on that first frame rather than jumping.
-   */
+  /* Rewind before the browser paints, so the pile is never seen settled in its
+     slot and then jumping up to fall. */
   useIsomorphicLayoutEffect(() => {
-    /* The server rendered the first product; switch to the one on <html>. */
+    /* Coming back through a link: pick up the product the rotation had reached. */
     const chosen = heroProducts.findIndex(
       (p) => p.id === document.documentElement.dataset.heroProduct,
     );
@@ -167,34 +129,14 @@ export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
 
     if (reduced || introPlayed) {
       /* `reduced` is always false on the hydration pass, so this has already run
-         once and rewound the clock. Nothing will tick it forward again, and at
-         zero the copy is hidden: put it back at the settled end. */
+         once and rewound the clock. Nothing will tick it forward again: put it
+         back at the settled end. */
       setT(ENTRY_END);
-      document.documentElement.removeAttribute("data-hero-pile-hidden");
+      showPile();
       return;
     }
-    measure();
     setT(0);
-    /* The pile can be shown the moment its offset is known — by this point the
-       transform for T=0 is committed, so its first visible frame is the centred
-       one. The copy stays hidden until the reveal, which is why the two are
-       released by separate attributes rather than one. */
-    document.documentElement.removeAttribute("data-hero-pile-hidden");
-  }, [reduced, measure]);
-
-  useEffect(() => {
-    measure();
-    const el = measureRef.current;
-    if (!el) return;
-    /* The cell's own size and the viewport both matter, so watch both. */
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    window.addEventListener("resize", measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [measure]);
+  }, [reduced]);
 
   /**
    * This effect deliberately runs more than once, and must stay safe when it
@@ -232,7 +174,9 @@ export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
        would drop nothing at all. */
     const ready = introPlayed ? Promise.resolve() : imageReady(activeRef.current);
     ready.then(() => {
-      if (!cancelled) raf = requestAnimationFrame(tick);
+      if (cancelled) return;
+      showPile();
+      raf = requestAnimationFrame(tick);
     });
     return () => {
       cancelled = true;
@@ -268,7 +212,7 @@ export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const onVisibility = () => setTabVisible(!document.hidden);
     document.addEventListener("visibilitychange", onVisibility);
-    const el = measureRef.current;
+    const el = slotRef.current;
     const io = new IntersectionObserver(([entry]) =>
       setOnScreen(entry.isIntersecting),
     );
@@ -294,25 +238,11 @@ export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
 
   const togglePaused = useCallback(() => setPaused((p) => !p), []);
 
-  const revealed = T >= CONTENT;
-
-  /* Hand control back to React. The pre-paint rule uses `!important` to win the
-     first frame, so it has to be released the moment the copy is due, or it
-     would pin the copy hidden for good. Dropping the attribute lets the normal
-     Tailwind transition play the reveal. */
-  useIsomorphicLayoutEffect(() => {
-    if (!revealed) return;
-    document.documentElement.removeAttribute("data-hero-intro");
-  }, [revealed]);
-
   return (
     <HeroIntroContext.Provider
       value={{
         T,
-        revealed,
-        offset,
-        offsetY,
-        measureRef,
+        slotRef,
         product: heroProducts[active],
         swapping,
         paused,

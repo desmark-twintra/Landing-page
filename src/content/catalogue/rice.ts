@@ -4,6 +4,7 @@ export const rice: ProductLine = {
   main: {
     slug: "rice",
     name: "Rice",
+    seoTitle: "Ponni, Sona Masoori & Basmati Rice Supplier",
     group: "rice",
     category: "Staple Food Grain",
     summary:

@@ -4,7 +4,13 @@ import { garlic } from "./catalogue/garlic";
 import { gundumolagai } from "./catalogue/gundumolagai";
 import { rice } from "./catalogue/rice";
 import { tamarind } from "./catalogue/tamarind";
-import type { Product, ProductGroup, ProductLine } from "./catalogue/types";
+import type {
+  LabelledValue,
+  Product,
+  ProductGroup,
+  ProductLine,
+  ProductSpecs,
+} from "./catalogue/types";
 
 export type { Product, ProductGroup } from "./catalogue/types";
 
@@ -31,10 +37,11 @@ export const productsIntro = {
   lead: "India is the world's largest producer and exporter of chillies, and they remain our flagship: dried red chillies, chilli powder, and related variants from established growing regions. Alongside them we supply tamarind, garlic, dhaniya, cardamom and rice, with the same attention to consistent quality grades for both domestic and future export shipments.",
   flagship: "Flagship Category",
   flagshipName: "Red Chillies & Chilli Variants",
+  metaTitle: "Wholesale Chillies, Spices & Rice",
   /* Written to length for search results — `lead` is prose and truncates
      mid-sentence when sliced. */
   metaDescription:
-    "Indian chillies, tamarind, garlic, dhaniya, cardamom and rice — sourced from established growing regions and graded before every lot is committed.",
+    "Dried red chillies, chilli powder, tamarind, garlic, coriander seeds, cardamom and rice, supplied in bulk from Chennai to wholesalers and food processors.",
 };
 
 /** The original chilli lines and trade services: single pages, no varieties. */
@@ -42,6 +49,7 @@ const standalone: Product[] = [
   {
     slug: "dried-red-chilli",
     name: "Dried Red Chilli",
+    seoTitle: "Dried Red Chilli Supplier in Chennai",
     group: "chilli",
     category: "Whole Spice",
     summary:
@@ -62,6 +70,7 @@ const standalone: Product[] = [
   {
     slug: "chilli-powder",
     name: "Chilli Powder",
+    seoTitle: "Chilli Powder Wholesale Supplier",
     group: "chilli",
     category: "Ground Spice",
     summary:
@@ -82,6 +91,7 @@ const standalone: Product[] = [
   {
     slug: "teja-variety",
     name: "Teja Variety",
+    seoTitle: "Teja Dried Chilli Supplier",
     group: "chilli",
     category: "Named Variety",
     summary:
@@ -102,6 +112,7 @@ const standalone: Product[] = [
   {
     slug: "sannam-variety",
     name: "Sannam Variety",
+    seoTitle: "Sannam S4 Dried Chilli Supplier",
     group: "chilli",
     category: "Named Variety",
     summary:
@@ -122,6 +133,7 @@ const standalone: Product[] = [
   {
     slug: "bulk-trade",
     name: "Bulk Trade",
+    seoTitle: "Bulk Spice & Produce Procurement",
     group: "services",
     category: "Trade Service",
     summary:
@@ -142,6 +154,7 @@ const standalone: Product[] = [
   {
     slug: "export-grade-sorting",
     name: "Export-Grade Sorting",
+    seoTitle: "Lot Grading & Quality Checks",
     group: "services",
     category: "Trade Service",
     summary:
@@ -192,6 +205,24 @@ function expandLine({ main, packaging, varieties }: ProductLine): Product[] {
       ],
     })),
   ];
+}
+
+const SPEC_LABELS: [keyof ProductSpecs, string][] = [
+  ["heatLevel", "Heat level (SHU)"],
+  ["colourValue", "Colour value"],
+  ["moisture", "Moisture"],
+  ["packingSizes", "Packing sizes"],
+  ["minimumOrder", "Minimum order"],
+  ["sourceRegion", "Source region"],
+];
+
+/** Every row of the attributes table: confirmed specs first, unfilled ones left out. */
+export function getAttributes(product: Product): LabelledValue[] {
+  const specs = SPEC_LABELS.flatMap(([key, label]) => {
+    const value = product.specs?.[key]?.trim();
+    return value ? [{ label, value }] : [];
+  });
+  return [...specs, ...product.attributes];
 }
 
 export const isService = (product: Product) => product.group === "services";
