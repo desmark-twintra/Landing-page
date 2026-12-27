@@ -61,8 +61,9 @@ export const enquirySchema = z.object({
     .trim()
     .min(10, "Tell us a little more — at least 10 characters")
     .max(2000, MESSAGE_MAX),
-  /** Honeypot: real users never fill this. */
-  website: z.string().max(0).optional().or(z.literal("")),
+  /** Honeypot: real users never fill this. Any value must pass validation, so
+      the API route can accept it silently instead of tipping off the bot. */
+  website: z.string().optional(),
 });
 
 /** The same form with a cart behind it: the products speak for themselves. */
