@@ -1,6 +1,6 @@
 import { Container } from "@/components/ui/container";
 import { CertMarquee } from "./cert-marquee";
-import { HeroChilliAnimation } from "./hero-chilli-animation";
+import { HeroProductAnimation } from "./hero-product-animation";
 import { HeroContent } from "./hero-content";
 import { HeroIntroProvider } from "./hero-intro-context";
 
@@ -12,14 +12,19 @@ import { HeroIntroProvider } from "./hero-intro-context";
  * pushing the rail out of view, and `min-` lets the section grow instead of
  * clipping on viewports too short to hold the copy at all (landscape phones).
  *
- * The copy and the chilli share one intro timeline — the pile lands centred and
- * alone, then travels into its cell as the copy fades up — so both sit inside
- * `HeroIntroProvider`, which owns the clock. The section itself stays a server
+ * The copy and the product share one intro timeline — the pile lands centred and
+ * alone, then travels into its cell as the copy fades up — and then rotate
+ * through `heroProducts` together, so both sit inside `HeroIntroProvider`, which
+ * owns the clock and the current product. `data-hero` is what the per-product
+ * colours in globals.css hang off. The section itself stays a server
  * component; only those two children are client-side.
  */
 export function Hero() {
   return (
-    <section className="on-dark bg-hero-mesh relative isolate flex min-h-svh flex-col overflow-hidden">
+    <section
+      data-hero
+      className="on-dark bg-hero-mesh relative isolate flex min-h-svh flex-col overflow-hidden"
+    >
       {/* Grain only — the mesh carries the hero on its own, with no grid. */}
       <div aria-hidden className="bg-grain pointer-events-none absolute inset-0 opacity-[0.16] mix-blend-overlay" />
 
@@ -38,7 +43,7 @@ export function Hero() {
               <HeroContent />
 
               {/* ─── Banner image ─── */}
-              <HeroChilliAnimation />
+              <HeroProductAnimation />
             </div>
           </HeroIntroProvider>
         </Container>

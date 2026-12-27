@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { heroProducts, type HeroProduct } from "@/content/hero-products";
 import { useReducedMotionSafe } from "@/lib/hydration";
 
 /* `useLayoutEffect` has no meaning on the server and React warns when it is
@@ -17,15 +18,18 @@ const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /**
- * The hero's one-shot intro clock.
+ * The hero's clock, and which product it is showing.
  *
- * The chilli lands centred and alone, holds, then travels into its grid cell
- * while the copy fades up behind it. Both the animation and the copy need the
- * same timeline, so the requestAnimationFrame loop lives here rather than in
- * either of them.
+ * On a full page load one product lands centred and alone, holds, then travels
+ * into its grid cell while the copy fades up behind it. Both the animation and
+ * the copy need the same timeline, so the requestAnimationFrame loop lives here
+ * rather than in either of them. Once that has finished, the products rotate in
+ * place: no fall, and never two on screen at once.
  *
- * Plays once per tab. Navigating back from /products should not replay a
- * four-second intro, so the session flag is set the moment it starts.
+ * The product is chosen by the script in the root layout, which stamps
+ * `data-hero-product` on <html> before first paint. That attribute stays the
+ * source of truth for the colours and the image (see globals.css); the state
+ * here mirrors it for everything React renders.
  */
 
 /** Seconds into the entry when the pile lands and the dust fires. */
@@ -39,10 +43,16 @@ export const CONTENT = 2.75;
 /** Everything settled; only the idle float continues past here. */
 export const ENTRY_END = 3.6;
 
-/* Versioned. An earlier build set its flag before the animation had drawn a
-   frame, so anyone who loaded that build would never see the intro again;
-   bumping the suffix retires those stale flags. */
-const STORAGE_KEY = "dt-hero-intro-played-v2";
+/** Each product is on screen for this long, fade included. */
+const ROTATE_MS = 7000;
+/** The old product fades out, then the new one fades in over the same time. */
+export const SWAP_MS = 380;
+/** Longest the fall waits for its image before playing regardless. */
+const IMAGE_WAIT_MS = 1200;
+
+/* In memory, so it lasts exactly as long as the page load: a refresh replays
+   the intro, while coming back from /products through a link does not. */
+let introPlayed = false;
 
 type HeroIntro = {
   /** Elapsed seconds since the intro started. */
@@ -56,6 +66,16 @@ type HeroIntro = {
   offsetY: number;
   /** Ref for the element whose centre is measured against the viewport. */
   measureRef: React.RefObject<HTMLDivElement | null>;
+  product: HeroProduct;
+  /** True while the outgoing product fades away, before `product` changes. */
+  swapping: boolean;
+  paused: boolean;
+  /** False when the visitor prefers reduced motion: nothing auto-advances. */
+  rotates: boolean;
+  goTo: (index: number) => void;
+  togglePaused: () => void;
+  /** Hovering or tabbing into the product area holds the rotation. */
+  setHeld: (held: boolean) => void;
 };
 
 const HeroIntroContext = createContext<HeroIntro | null>(null);
@@ -68,25 +88,21 @@ export function useHeroIntro(): HeroIntro {
   return ctx;
 }
 
-/**
- * The intro is skipped when it has already run in this tab. Reading storage can
- * throw outright in Safari's private mode, so a failure is treated as "not yet
- * played" — a replayed intro is a far better failure mode than a crash.
- */
-function introAlreadyPlayed() {
-  try {
-    return sessionStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+function heroImage(index: number) {
+  return document.querySelector<HTMLImageElement>(
+    `[data-hero-image="${heroProducts[index].id}"] img`,
+  );
 }
 
-function markIntroPlayed() {
-  try {
-    sessionStorage.setItem(STORAGE_KEY, "1");
-  } catch {
-    /* Storage unavailable — the intro simply replays next time. */
-  }
+/** Starts the download if need be, and resolves once the image can be drawn. A
+    failed or slow image resolves too: the hero must never wait on one for good. */
+function imageReady(index: number) {
+  const img = heroImage(index);
+  if (!img) return Promise.resolve();
+  img.loading = "eager";
+  return Promise.race([img.decode().catch(() => {}), wait(IMAGE_WAIT_MS)]);
 }
 
 export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
@@ -99,6 +115,16 @@ export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
   const [T, setT] = useState(ENTRY_END);
   const [offset, setOffset] = useState(0);
   const [offsetY, setOffsetY] = useState(0);
+
+  const [active, setActive] = useState(0);
+  const [swapping, setSwapping] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [onScreen, setOnScreen] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
+  const activeRef = useRef(0);
+  /* Bumped by every change of product, so an overtaken one knows to give up. */
+  const swapId = useRef(0);
 
   /**
    * Distance from the pile's own centre to the centre of the viewport, on both
@@ -119,7 +145,7 @@ export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
    * Rewind before the browser paints.
    *
    * The server has to emit the settled, content-visible frame — it cannot know
-   * whether this visitor has seen the intro, and shipping hidden copy would put
+   * which product this visitor is due, and shipping hidden copy would put
    * the `h1` out of reach of anything that does not run scripts. That leaves a
    * window where the finished hero is in the DOM but the intro is about to
    * start, and a plain `useEffect` runs *after* paint, so the copy flashed on
@@ -130,7 +156,23 @@ export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
    * means the pile is already centred on that first frame rather than jumping.
    */
   useIsomorphicLayoutEffect(() => {
-    if (reduced || introAlreadyPlayed()) return;
+    /* The server rendered the first product; switch to the one on <html>. */
+    const chosen = heroProducts.findIndex(
+      (p) => p.id === document.documentElement.dataset.heroProduct,
+    );
+    if (chosen > 0) {
+      activeRef.current = chosen;
+      setActive(chosen);
+    }
+
+    if (reduced || introPlayed) {
+      /* `reduced` is always false on the hydration pass, so this has already run
+         once and rewound the clock. Nothing will tick it forward again, and at
+         zero the copy is hidden: put it back at the settled end. */
+      setT(ENTRY_END);
+      document.documentElement.removeAttribute("data-hero-pile-hidden");
+      return;
+    }
     measure();
     setT(0);
     /* The pile can be shown the moment its offset is known — by this point the
@@ -164,32 +206,93 @@ export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
    * never when it starts: a re-run simply restarts the clock from zero, which
    * is visually correct. An earlier version marked it played up front and so
    * suppressed the animation it was about to run — nothing ever drew.
+   *
+   * When the intro is skipped the clock still runs, from its settled end, since
+   * the idle float, the glow pulse and the drifting motes are functions of T.
    */
   useEffect(() => {
-    if (reduced || introAlreadyPlayed()) return;
+    if (reduced) return;
 
     let raf = 0;
+    let cancelled = false;
+    const from = introPlayed ? ENTRY_END : 0;
     /* The clock starts on the first frame rather than here, so the entry plays
        from T=0 without a synchronous rewind during the effect. */
     let start = 0;
-    let marked = false;
     const tick = (now: number) => {
       if (start === 0) start = now;
-      const elapsed = (now - start) / 1000;
+      const elapsed = from + (now - start) / 1000;
       setT(elapsed);
-      /* Mark it seen only once the intro has actually finished, so a visitor
-         who navigates away mid-animation still gets it next time. The loop
-         itself keeps running: the idle float, the glow pulse and the drifting
-         motes are all functions of T, and freezing the clock would freeze them. */
-      if (!marked && elapsed >= ENTRY_END) {
-        marked = true;
-        markIntroPlayed();
-      }
+      /* Only once it has actually finished, so a visitor who navigates away
+         mid-animation still gets it when they come back. */
+      if (elapsed >= ENTRY_END) introPlayed = true;
       raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    /* The fall takes half a second, so starting it before its image has arrived
+       would drop nothing at all. */
+    const ready = introPlayed ? Promise.resolve() : imageReady(activeRef.current);
+    ready.then(() => {
+      if (!cancelled) raf = requestAnimationFrame(tick);
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
   }, [reduced]);
+
+  /* ---- rotation ---- */
+
+  const goTo = useCallback(async (index: number) => {
+    const id = ++swapId.current;
+    const overtaken = () => swapId.current !== id;
+    if (index === activeRef.current) {
+      setSwapping(false);
+      return;
+    }
+    await imageReady(index);
+    if (overtaken()) return;
+    setSwapping(true);
+    await wait(SWAP_MS);
+    if (overtaken()) return;
+    /* Image and background follow the attribute, the words follow the state.
+       Everything is faded out here, so none of it is seen changing. */
+    document.documentElement.dataset.heroProduct = heroProducts[index].id;
+    activeRef.current = index;
+    setActive(index);
+    setSwapping(false);
+  }, []);
+
+  /* Leaving the page mid-swap must not repaint <html> afterwards. */
+  useEffect(() => () => void swapId.current++, []);
+
+  useEffect(() => {
+    const onVisibility = () => setTabVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    const el = measureRef.current;
+    const io = new IntersectionObserver(([entry]) =>
+      setOnScreen(entry.isIntersecting),
+    );
+    if (el) io.observe(el);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      io.disconnect();
+    };
+  }, []);
+
+  const entered = T >= ENTRY_END;
+  const rotating =
+    entered && !reduced && !paused && !held && !swapping && onScreen && tabVisible;
+
+  useEffect(() => {
+    if (!rotating) return;
+    const next = (active + 1) % heroProducts.length;
+    /* Fetch it now, so it is there when its turn comes. */
+    void imageReady(next);
+    const timer = setTimeout(() => void goTo(next), ROTATE_MS - SWAP_MS);
+    return () => clearTimeout(timer);
+  }, [rotating, active, goTo]);
+
+  const togglePaused = useCallback(() => setPaused((p) => !p), []);
 
   const revealed = T >= CONTENT;
 
@@ -204,7 +307,20 @@ export function HeroIntroProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <HeroIntroContext.Provider
-      value={{ T, revealed, offset, offsetY, measureRef }}
+      value={{
+        T,
+        revealed,
+        offset,
+        offsetY,
+        measureRef,
+        product: heroProducts[active],
+        swapping,
+        paused,
+        rotates: !reduced,
+        goTo,
+        togglePaused,
+        setHeld,
+      }}
     >
       {children}
     </HeroIntroContext.Provider>

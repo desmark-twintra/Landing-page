@@ -92,6 +92,54 @@
    Unlayered, so it outranks the `@theme` values in `@layer theme`.
    ═══════════════════════════════════════════════════════════ */
 
+/* Registered so the hero's colours can be interpolated: an unregistered custom
+   property is just text to the browser, and would snap instead of blending. */
+@property --hero-glow-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-glow-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-glow-3 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-glow-4 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-back-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-back-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-heat-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-heat-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-shadow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 :root {
   color-scheme: light;
 }
@@ -203,7 +251,7 @@
     opacity: 0 !important;
     /* Same safety net as the copy: if hydration never lands, nothing would
        remove the attribute and the hero image would stay invisible. */
-    animation: hero-pile-failsafe 0.4s ease-out 3s forwards;
+    animation: hero-pile-failsafe 0.4s ease-out 5s forwards;
   }
 
   @keyframes hero-pile-failsafe {
@@ -222,7 +270,7 @@
        just after the intro would have finished, so the page is always readable
        even when the script half of this never arrives. React normally drops the
        attribute before it reaches its end. */
-    animation: hero-copy-failsafe 0.4s ease-out 3s forwards;
+    animation: hero-copy-failsafe 0.4s ease-out 5s forwards;
   }
 
   @keyframes hero-copy-failsafe {
@@ -252,47 +300,174 @@
 
 @layer utilities {
   /* ─── Hero mesh: layered radial gradients over the panel ground.
-     Light is a warm cream wash (same bloom rhythm as About's stat-grid
-     wash); dark is the original deep-violet mesh, unchanged. ─── */
+     Light is a warm cream wash; dark is the warm charcoal mesh. The geometry is
+     fixed and only the colours vary, so they are variables: the 404 page uses
+     the values on the class itself, and the home hero (`data-hero`) overrides
+     them per product. ─── */
   .bg-hero-mesh {
+    --hero-glow-1: rgba(192, 57, 43, 0.1);
+    --hero-glow-2: rgba(184, 146, 42, 0.12);
+    --hero-glow-3: rgba(139, 92, 246, 0.14);
+    --hero-glow-4: rgba(100, 55, 189, 0.1);
     background-color: var(--color-cream);
     background-image:
-      radial-gradient(ellipse 60% 55% at 12% 8%, rgba(192, 57, 43, 0.1) 0%, transparent 62%),
-      radial-gradient(ellipse 55% 60% at 88% 92%, rgba(184, 146, 42, 0.12) 0%, transparent 60%),
-      radial-gradient(ellipse 70% 65% at 24% 42%, rgba(139, 92, 246, 0.14) 0%, transparent 64%),
-      radial-gradient(ellipse 65% 70% at 78% 30%, rgba(100, 55, 189, 0.1) 0%, transparent 66%),
+      radial-gradient(ellipse 60% 55% at 12% 8%, var(--hero-glow-1) 0%, transparent 62%),
+      radial-gradient(ellipse 55% 60% at 88% 92%, var(--hero-glow-2) 0%, transparent 60%),
+      radial-gradient(ellipse 70% 65% at 24% 42%, var(--hero-glow-3) 0%, transparent 64%),
+      radial-gradient(ellipse 65% 70% at 78% 30%, var(--hero-glow-4) 0%, transparent 66%),
       linear-gradient(155deg, #fdf9f1 0%, #f7f0e1 45%, #f3ecdd 100%);
   }
 
   .dark .bg-hero-mesh {
+    --hero-glow-1: rgba(224, 168, 120, 0.32);
+    --hero-glow-2: rgba(226, 158, 118, 0.24);
+    --hero-glow-3: rgba(224, 95, 58, 0.5);
+    --hero-glow-4: rgba(214, 69, 40, 0.55);
     background-color: var(--color-panel);
     background-image:
-      radial-gradient(
-        ellipse 60% 55% at 12% 8%,
-        rgba(224, 168, 120, 0.32) 0%,
-        transparent 62%
-      ),
-      radial-gradient(
-        ellipse 55% 60% at 88% 92%,
-        rgba(226, 158, 118, 0.24) 0%,
-        transparent 60%
-      ),
-      radial-gradient(
-        ellipse 70% 65% at 24% 42%,
-        rgba(224, 95, 58, 0.5) 0%,
-        transparent 64%
-      ),
-      radial-gradient(
-        ellipse 65% 70% at 78% 30%,
-        rgba(214, 69, 40, 0.55) 0%,
-        transparent 66%
-      ),
-      radial-gradient(
-        ellipse 90% 80% at 50% 100%,
-        rgba(14, 11, 9, 0.9) 0%,
-        transparent 70%
-      ),
+      radial-gradient(ellipse 60% 55% at 12% 8%, var(--hero-glow-1) 0%, transparent 62%),
+      radial-gradient(ellipse 55% 60% at 88% 92%, var(--hero-glow-2) 0%, transparent 60%),
+      radial-gradient(ellipse 70% 65% at 24% 42%, var(--hero-glow-3) 0%, transparent 64%),
+      radial-gradient(ellipse 65% 70% at 78% 30%, var(--hero-glow-4) 0%, transparent 66%),
+      radial-gradient(ellipse 90% 80% at 50% 100%, rgba(14, 11, 9, 0.9) 0%, transparent 70%),
       linear-gradient(155deg, #2a2320 0%, #221c19 38%, #1c1815 70%, #130f0d 100%);
+  }
+
+  /* ─── Home hero: one palette per product ───
+     Keyed off `data-hero-product` on <html>, which the head script stamps before
+     first paint and the rotation then updates. No attribute means chilli.
+     `glow-3` sits directly behind the copy, so the pale products keep it weak
+     there and carry their colour on the image side instead. */
+  [data-hero] {
+    transition-property: --hero-glow-1, --hero-glow-2, --hero-glow-3, --hero-glow-4, --hero-back-1, --hero-back-2, --hero-heat-1, --hero-heat-2, --hero-shadow;
+    transition-duration: 0.9s;
+    transition-timing-function: ease-in-out;
+  }
+
+  html [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(192, 57, 43, 0.12);
+    --hero-glow-2: rgba(224, 95, 58, 0.12);
+    --hero-glow-3: rgba(224, 95, 58, 0.16);
+    --hero-glow-4: rgba(192, 57, 43, 0.2);
+    --hero-back-1: rgba(255, 124, 64, 0.4);
+    --hero-back-2: rgba(214, 69, 40, 0.2);
+    --hero-heat-1: rgba(224, 95, 58, 0.55);
+    --hero-heat-2: rgba(192, 57, 43, 0.28);
+    --hero-shadow: rgba(60, 12, 4, 0.55);
+  }
+  html.dark [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(224, 168, 120, 0.32);
+    --hero-glow-2: rgba(226, 158, 118, 0.24);
+    --hero-glow-3: rgba(224, 95, 58, 0.5);
+    --hero-glow-4: rgba(214, 69, 40, 0.55);
+  }
+
+  html[data-hero-product="tamarind"] [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(206, 150, 98, 0.14);
+    --hero-glow-2: rgba(206, 150, 98, 0.14);
+    --hero-glow-3: rgba(176, 108, 54, 0.2);
+    --hero-glow-4: rgba(176, 108, 54, 0.24);
+    --hero-back-1: rgba(206, 150, 98, 0.4);
+    --hero-back-2: rgba(176, 108, 54, 0.2);
+    --hero-heat-1: rgba(176, 108, 54, 0.55);
+    --hero-heat-2: rgba(132, 76, 36, 0.28);
+    --hero-shadow: rgba(52, 28, 10, 0.55);
+  }
+  html.dark[data-hero-product="tamarind"] [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(206, 150, 98, 0.3);
+    --hero-glow-2: rgba(206, 150, 98, 0.24);
+    --hero-glow-3: rgba(176, 108, 54, 0.42);
+    --hero-glow-4: rgba(176, 108, 54, 0.52);
+  }
+
+  html[data-hero-product="garlic"] [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(196, 200, 208, 0.2);
+    --hero-glow-2: rgba(196, 200, 208, 0.2);
+    --hero-glow-3: rgba(150, 155, 164, 0.24);
+    --hero-glow-4: rgba(150, 155, 164, 0.36);
+    --hero-back-1: rgba(196, 200, 208, 0.4);
+    --hero-back-2: rgba(150, 155, 164, 0.2);
+    --hero-heat-1: rgba(150, 155, 164, 0.55);
+    --hero-heat-2: rgba(112, 117, 126, 0.28);
+    --hero-shadow: rgba(24, 24, 28, 0.55);
+  }
+  html.dark[data-hero-product="garlic"] [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(196, 200, 208, 0.22);
+    --hero-glow-2: rgba(196, 200, 208, 0.2);
+    --hero-glow-3: rgba(150, 155, 164, 0.24);
+    --hero-glow-4: rgba(150, 155, 164, 0.46);
+  }
+
+  html[data-hero-product="dhaniya"] [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(222, 222, 150, 0.26);
+    --hero-glow-2: rgba(222, 222, 150, 0.26);
+    --hero-glow-3: rgba(196, 198, 104, 0.32);
+    --hero-glow-4: rgba(196, 198, 104, 0.44);
+    --hero-back-1: rgba(222, 222, 150, 0.4);
+    --hero-back-2: rgba(196, 198, 104, 0.2);
+    --hero-heat-1: rgba(196, 198, 104, 0.55);
+    --hero-heat-2: rgba(140, 142, 62, 0.28);
+    --hero-shadow: rgba(44, 42, 12, 0.55);
+  }
+  html.dark[data-hero-product="dhaniya"] [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(222, 222, 150, 0.22);
+    --hero-glow-2: rgba(222, 222, 150, 0.22);
+    --hero-glow-3: rgba(196, 198, 104, 0.24);
+    --hero-glow-4: rgba(196, 198, 104, 0.44);
+  }
+
+  html[data-hero-product="cardamom"] [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(178, 216, 142, 0.2);
+    --hero-glow-2: rgba(178, 216, 142, 0.2);
+    --hero-glow-3: rgba(132, 190, 96, 0.26);
+    --hero-glow-4: rgba(132, 190, 96, 0.36);
+    --hero-back-1: rgba(178, 216, 142, 0.4);
+    --hero-back-2: rgba(132, 190, 96, 0.2);
+    --hero-heat-1: rgba(132, 190, 96, 0.55);
+    --hero-heat-2: rgba(84, 138, 56, 0.28);
+    --hero-shadow: rgba(18, 40, 10, 0.55);
+  }
+  html.dark[data-hero-product="cardamom"] [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(178, 216, 142, 0.24);
+    --hero-glow-2: rgba(178, 216, 142, 0.22);
+    --hero-glow-3: rgba(132, 190, 96, 0.28);
+    --hero-glow-4: rgba(132, 190, 96, 0.46);
+  }
+
+  html[data-hero-product="rice"] [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(255, 253, 246, 0.8);
+    --hero-glow-2: rgba(255, 253, 246, 0.8);
+    --hero-glow-3: rgba(240, 237, 228, 0.7);
+    --hero-glow-4: rgba(240, 237, 228, 0.95);
+    --hero-back-1: rgba(255, 253, 246, 0.9);
+    --hero-back-2: rgba(240, 237, 228, 0.2);
+    --hero-heat-1: rgba(240, 237, 228, 0.55);
+    --hero-heat-2: rgba(206, 203, 194, 0.28);
+    --hero-shadow: rgba(34, 32, 28, 0.55);
+  }
+  html.dark[data-hero-product="rice"] [data-hero].bg-hero-mesh {
+    --hero-glow-1: rgba(255, 253, 246, 0.2);
+    --hero-glow-2: rgba(255, 253, 246, 0.2);
+    --hero-glow-3: rgba(240, 237, 228, 0.17);
+    --hero-glow-4: rgba(240, 237, 228, 0.44);
+    --hero-back-1: rgba(255, 253, 246, 0.36);
+  }
+
+  /* All six images are in the markup but only the current one is displayed.
+     They are lazy, and a `display: none` lazy image is never fetched, so the
+     browser downloads just the one the head script picked. */
+  [data-hero-image]:not([data-hero-image="chilli"]),
+  html[data-hero-product] [data-hero-image] {
+    display: none;
+  }
+
+  html[data-hero-product="chilli"] [data-hero-image="chilli"],
+  html[data-hero-product="tamarind"] [data-hero-image="tamarind"],
+  html[data-hero-product="garlic"] [data-hero-image="garlic"],
+  html[data-hero-product="dhaniya"] [data-hero-image="dhaniya"],
+  html[data-hero-product="cardamom"] [data-hero-image="cardamom"],
+  html[data-hero-product="rice"] [data-hero-image="rice"] {
+    display: block;
   }
 
   /* Fine grid lines, matching the original profile's hero treatment */

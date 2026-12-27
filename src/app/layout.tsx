@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Outfit, Ubuntu } from "next/font/google";
 import { company } from "@/content/company";
+import { heroProducts } from "@/content/hero-products";
 import { OG_IMAGE, SITE_URL } from "@/lib/site";
 import { organizationJsonLd, webSiteJsonLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/json-ld";
@@ -93,24 +94,29 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/*
-          Decide the hero intro before anything paints.
+          Pick the hero product, and start its intro, before anything paints.
 
-          The server cannot know whether this visitor has already seen the
-          intro, so it emits the settled hero with the copy visible — that is
-          what keeps the `h1` readable without scripts. But the browser paints
+          Each full page load opens on the product after the one it opened on
+          last time, which only the browser can know. The server therefore emits
+          the settled chilli hero with the copy visible — that is what keeps the
+          `h1` readable without scripts. But the browser paints
           that HTML as soon as it arrives, long before React hydrates, so
           hiding the copy from a layout effect still let it flash on screen.
 
           This runs synchronously in `<head>`, before `<body>` is parsed, and
           stamps the decision onto `<html>`. The rule in globals.css keyed to
           `[data-hero-intro="run"]` then hides the copy in the very first paint.
-          Same technique next-themes uses to avoid a theme flash.
+          Same technique next-themes uses to avoid a theme flash. The product
+          goes on `data-hero-product`, which picks the colours and the image.
+
+          With reduced motion there is no intro and no rotation, so the visitor
+          simply keeps the chilli hero the server sent.
         */}
         <script
-          // No user input reaches this; it reads sessionStorage and a media
-          // query, and writes one attribute.
+          // No user input reaches this; it reads a media query and one
+          // localStorage key, and only ever writes ids from its own list.
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=sessionStorage.getItem('dt-hero-intro-played-v2')==='1';var m=window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!p&&!m){var d=document.documentElement;d.setAttribute('data-hero-intro','run');d.setAttribute('data-hero-pile-hidden','')}}catch(e){}})()`,
+            __html: `(function(){try{if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;var ids=${JSON.stringify(heroProducts.map((p) => p.id))},k='dt-hero-product',i=0;try{i=(ids.indexOf(localStorage.getItem(k))+1)%ids.length;localStorage.setItem(k,ids[i])}catch(e){}var d=document.documentElement;d.setAttribute('data-hero-product',ids[i]);d.setAttribute('data-hero-intro','run');d.setAttribute('data-hero-pile-hidden','')}catch(e){}})()`,
           }}
         />
       </head>
