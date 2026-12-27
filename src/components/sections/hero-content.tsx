@@ -6,39 +6,23 @@ import { cn } from "@/lib/utils";
 import { useHeroIntro } from "./hero-intro-context";
 
 /**
- * The hero's copy column. Held back while the first product plays its centred intro,
- * then faded up as the pile travels into its slot.
- *
- * Hidden with opacity and transform only — never `display:none`, `hidden`, or
- * conditional rendering. The heading has to stay in the document and in the
- * accessibility tree throughout: it is the page's `h1`, and removing it would
- * cost both screen-reader users and search engines. `pointer-events-none`
- * covers the matching hazard, that the products button would otherwise be
- * clickable while invisible.
+ * The hero's copy column. Visible from the first painted frame: it holds the
+ * page's `h1` and never waits for the image or its intro. It sits above the
+ * pile, which on a stacked layout falls past it.
  *
  * The last headline line and the lead change with the product. They are not a
  * live region: announcing a new one every few seconds would talk over whatever a
  * screen-reader user is actually reading.
  */
 export function HeroContent() {
-  const { revealed, product, swapping } = useHeroIntro();
+  const { product, swapping } = useHeroIntro();
   const swap = cn(
     "transition-opacity duration-[380ms] ease-out",
     swapping && "opacity-0",
   );
 
   return (
-    <div
-      /* The pre-paint rule in globals.css targets this, so the copy is hidden
-         in the browser's first frame rather than once React has hydrated. */
-      data-hero-copy
-      className={cn(
-        "max-w-xl transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:pl-8",
-        revealed
-          ? "translate-y-0 opacity-100"
-          : "pointer-events-none translate-y-4 opacity-0",
-      )}
-    >
+    <div className="relative z-10 max-w-xl lg:pl-8">
       <div className="flex items-center gap-3">
         <span aria-hidden className="h-px w-8 bg-panel-accent/60" />
         <span className="text-[clamp(10px,1vw+0.3rem,11px)] font-semibold uppercase tracking-[0.2em] text-panel-ink/70">

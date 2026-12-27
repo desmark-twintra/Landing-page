@@ -231,53 +231,21 @@
     max-width: 100%;
   }
 
-  /* The hero intro plays before the copy appears, and the copy has to be
-     hidden in the very first painted frame — not once React has hydrated.
-     The server sends the settled hero with the copy visible (so the `h1` is
-     there for crawlers and for anyone without scripts), and the blocking
-     script in <head> stamps `data-hero-intro="run"` only when the intro is
-     actually about to play. This rule is what wins that first paint.
+  /* The server sends the hero image settled in its slot, but the intro drops it
+     in from above. The script in <head> stamps this attribute only when the
+     intro will play, and React removes it as the drop starts, so the image is
+     never seen settled first. The copy is not part of this: it is always visible.
 
-     `!important` because the element also carries Tailwind's opacity/transform
-     utilities, which React swaps as the animation progresses; once the intro
-     reaches its reveal the attribute is dropped and those utilities take over
-     cleanly. */
-  /* The pile has the same problem as the copy, one step earlier: the server
-     sends it at its settled position, so the browser paints it in the
-     right-hand slot before any script has run and it visibly jumps to centre
-     when the intro starts. Holding it invisible until React has measured the
-     offset means its first visible frame is already the centred one. */
+     The animation is a safety net for when hydration never happens. No
+     `!important` here: it would outrank the animation and disable it. */
   html[data-hero-pile-hidden] [data-hero-pile] {
-    opacity: 0 !important;
-    /* Same safety net as the copy: if hydration never lands, nothing would
-       remove the attribute and the hero image would stay invisible. */
+    opacity: 0;
     animation: hero-pile-failsafe 0.4s ease-out 5s forwards;
   }
 
   @keyframes hero-pile-failsafe {
     to {
       opacity: 1;
-    }
-  }
-
-  html[data-hero-intro="run"] [data-hero-copy] {
-    opacity: 0 !important;
-    transform: translateY(1rem) !important;
-    pointer-events: none !important;
-    /* Safety net. If hydration never happens — a chunk fails, JS is blocked
-       after the head script ran — nothing would remove the attribute and the
-       copy would stay invisible for good. This animation reveals it on its own
-       just after the intro would have finished, so the page is always readable
-       even when the script half of this never arrives. React normally drops the
-       attribute before it reaches its end. */
-    animation: hero-copy-failsafe 0.4s ease-out 5s forwards;
-  }
-
-  @keyframes hero-copy-failsafe {
-    to {
-      opacity: 1;
-      transform: none;
-      pointer-events: auto;
     }
   }
 
@@ -334,8 +302,8 @@
   }
 
   /* ─── Home hero: one palette per product ───
-     Keyed off `data-hero-product` on <html>, which the head script stamps before
-     first paint and the rotation then updates. No attribute means chilli.
+     Keyed off `data-hero-product` on <html>, which the rotation updates. No
+     attribute, as on every page load, means chilli.
      `glow-3` sits directly behind the copy, so the pale products keep it weak
      there and carry their colour on the image side instead. */
   [data-hero] {
@@ -454,8 +422,8 @@
   }
 
   /* All six images are in the markup but only the current one is displayed.
-     They are lazy, and a `display: none` lazy image is never fetched, so the
-     browser downloads just the one the head script picked. */
+     All but the first are lazy, and a `display: none` lazy image is never
+     fetched, so the browser downloads just the one on screen. */
   [data-hero-image]:not([data-hero-image="chilli"]),
   html[data-hero-product] [data-hero-image] {
     display: none;
