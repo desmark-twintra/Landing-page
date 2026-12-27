@@ -20,7 +20,7 @@ export const gundumolagai: ProductLine = {
     varietiesHeading: "Types we supply",
     gradient:
       "radial-gradient(ellipse 62% 54% at 50% 50%, rgba(232,48,18,0.6) 0%, transparent 58%), radial-gradient(ellipse 42% 30% at 24% 36%, rgba(190,22,8,0.52) 0%, transparent 52%), radial-gradient(ellipse 36% 28% at 78% 70%, rgba(150,14,6,0.48) 0%, transparent 48%), linear-gradient(158deg,#560a04 0%,#8e1408 22%,#bc200c 46%,#9a1608 70%,#480803 100%)",
-    imageAlt: "Sacks of dried red chillies at a market",
+    imageAlt: "A wooden bowl of round dried red Gundumolagai chillies",
     tags: ["Tamil Nadu Gundu", "Mundu", "Salem Gundu"],
     attributes: [
       { label: "Product form", value: "Whole dried chilli pods" },
@@ -54,7 +54,7 @@ export const gundumolagai: ProductLine = {
         "Traditional round chilli type selected for its characteristic pod shape, colour, and regional culinary applications.",
       description:
         "Traditional Tamil Nadu Gundu chilli is recognised by its rounded pod structure and use in regional cooking. Selected lots can be supplied according to buyer requirements for colour, size, and pungency.",
-      imageAlt: "Dried red chillies, close up",
+      imageAlt: "Round dried red chillies, close up",
       tags: ["Round Pods", "Whole Spice", "Regional Supply", "Whole Dried Pods"],
       form: "Whole dried round pods",
       checks:
@@ -70,7 +70,7 @@ export const gundumolagai: ProductLine = {
         "Compact round-shaped dried chilli offered for traditional cooking, spice blending, and wholesale requirements.",
       description:
         "Mundu is a compact round chilli type traded in South Indian spice markets. Its distinctive pod form makes it suitable for buyers looking for round chilli products for traditional food applications.",
-      imageAlt: "A pile of dried red chillies",
+      imageAlt: "Loose round dried chillies beside a wooden bowl",
       tags: ["Compact Pods", "Dried Whole Chilli", "Bulk Lots", "Regional Cooking"],
       form: "Whole dried compact pods",
       checks: "Pod diameter, colour, dryness, stem condition, and cleanliness",
@@ -85,7 +85,7 @@ export const gundumolagai: ProductLine = {
         "Regional-market Gundu chilli offering, selected according to buyer preferences for pod size, colour, and pungency.",
       description:
         "Salem-market Gundu chilli offering for buyers seeking round chilli products from regional supply channels. Commercial selection and grade are confirmed according to the actual sourcing lot.",
-      imageAlt: "Dried red chillies",
+      imageAlt: "Round dried red chillies at the edge of a wooden bowl",
       tags: ["Regional Sourcing", "Colour Sorted", "Whole Pods", "Bulk Procurement"],
       form: "Whole dried pods",
       checks: "Size, colour, moisture, pungency, and visible quality defects",
