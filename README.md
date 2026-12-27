@@ -18,7 +18,9 @@ bun run lint   # eslint
 ```
 src/
   app/
-    page.tsx                  Landing page — all sections, anchor navigation
+    page.tsx                  Landing page — hero, products and teasers
+    about/, contact/          About and contact pages
+    products/page.tsx         Product catalogue, in tabs
     layout.tsx                Fonts, metadata, JSON-LD, header/footer, cart + quote providers
     not-found.tsx             Custom 404 on the violet hero surface
     products/[slug]/page.tsx  Per-product detail (statically generated)
@@ -60,6 +62,15 @@ Two conventions worth knowing:
 - **Highlighted phrases** — wrapping text in `{{double braces}}` in `company.ts`
   renders it with the chilli-red underline treatment.
 
+### Product specs and search titles
+
+- **`specs`** on a product or variety holds confirmed facts: heat level, colour value,
+  moisture, packing sizes, minimum order and source region. Filled fields appear on the
+  product page and in its structured data; empty ones are hidden. Only enter values the
+  client has confirmed.
+- **`seoTitle`** sets the title shown in search results. Without one, it is
+  "{name} Supplier". The home page's is `homeSeo` in `company.ts`.
+
 ## Design system
 
 Brand palette carried over from the original company profile, defined as Tailwind v4
@@ -75,8 +86,8 @@ tokens in `src/app/globals.css`:
 
 Fonts: **Outfit** (body + display) + **Ubuntu** (loaded, not yet a default role), self-hosted via `next/font`.
 
-All section artwork is layered CSS gradients — there are no image requests, so nothing
-blocks first paint. Product gradients live on each product in `content/products.ts`.
+Product photos live in `public/products/` and go through `next/image`. Each product also
+has a CSS gradient, in its content file, that tints its photo.
 
 Every animation is gated behind `prefers-reduced-motion`.
 
@@ -141,6 +152,15 @@ Production → Branch Tracking) to `main` in `landing-page` and `develop` in
 and access to system environment variables, which the dev site's `noindex` header
 relies on. Enquiries sent from the dev site reach the real inbox.
 
+**Site address:** `landing-page` must have `NEXT_PUBLIC_SITE_URL` set to
+`https://desmark-twintra.vercel.app` for Production. Canonical tags, `robots.txt`,
+`sitemap.xml` and social cards all use it. The build fails if the address contains
+`prod-desmark`, a dead address that once kept the site out of Google. Leave the
+variable unset on `dev-desmark-twintra`.
+
+**Search Console:** set `NEXT_PUBLIC_GSC_VERIFICATION` on `landing-page` to the
+verification code, then redeploy.
+
 **Rollback:** in Vercel, open Deployments and promote the previous production
 deployment. Then revert the change in Git, or the next merge will ship it again.
 
@@ -149,7 +169,5 @@ deployment. Then revert the change in Git, or the next merge will ship it again.
 - **No logo asset yet** — the original profile only had an upload placeholder, so
   `BrandMark` renders a typographic `D` lockup. Drop a real file in and swap that
   component when one exists.
-- **Website field** is `null` in `content/company.ts` and shows as "Coming soon";
-  set it to the live domain once there is one.
-- **Custom domain** — once there is one, set `NEXT_PUBLIC_SITE_URL` in Vercel so
-  canonical and OpenGraph URLs use it (see `src/lib/site.ts`).
+- **Custom domain** — once there is one, change `NEXT_PUBLIC_SITE_URL` on the live
+  Vercel project, and `contact.website` in `content/company.ts`.
