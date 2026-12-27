@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, FileText, Phone } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import {
   getProduct,
   getRelated,
@@ -15,11 +15,7 @@ import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { Reveal } from "@/components/ui/reveal";
 import { ProductGrid } from "@/components/sections/products";
-import { QuoteButton } from "@/components/quote/quote-button";
-import { AddToEnquiryButton } from "@/components/quote/add-to-enquiry-button";
-import { buttonStyles } from "@/components/ui/button";
-import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
-import { whatsappHref } from "@/lib/whatsapp";
+import { ProductAction, ProductCta } from "@/components/sections/product-cta";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd, productJsonLd } from "@/lib/structured-data";
 
@@ -117,39 +113,8 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                 {product.about ? product.description : product.summary}
               </p>
 
-              <div className="mt-8 flex flex-wrap gap-3">
-                <QuoteButton product={product.name} variant="primary" size="lg">
-                  <FileText className="size-4" aria-hidden />
-                  Request a Quote
-                </QuoteButton>
-
-                <a
-                  href={whatsappHref(product.name)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Enquire about ${product.name} on WhatsApp`}
-                  className={buttonStyles({
-                    variant: "primary",
-                    size: "lg",
-                    className:
-                      "bg-[#25D366] text-white shadow-none hover:bg-[#1eb457] hover:shadow-none",
-                  })}
-                >
-                  <WhatsAppIcon className="size-4" />
-                  WhatsApp
-                </a>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-3">
-                <AddToEnquiryButton slug={product.slug} />
-
-                <Link
-                  href="/contact"
-                  className={buttonStyles({ variant: "glass", size: "lg" })}
-                >
-                  <Phone className="size-4" aria-hidden />
-                  Talk to us
-                </Link>
+              <div className="mt-8">
+                <ProductAction product={product} />
               </div>
             </div>
           </div>
@@ -248,46 +213,8 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
           </div>
         )}
 
-        {/* ─── Quote CTA ─── */}
         <Reveal delay={1}>
-          <div className="on-dark relative mt-16 isolate overflow-hidden rounded-2xl bg-panel px-8 py-12 sm:px-12 sm:py-14">
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 -z-10 opacity-80"
-              style={{
-                background:
-                  "radial-gradient(ellipse 50% 90% at 88% 20%, rgba(192,57,43,0.3) 0%, transparent 60%), radial-gradient(ellipse 45% 80% at 8% 85%, rgba(184,146,42,0.2) 0%, transparent 58%)",
-              }}
-            />
-            <div className="flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-xl">
-                <h2 className="font-display text-[1.8rem] leading-tight text-panel-ink sm:text-[2.15rem]">
-                  Ready to discuss your {product.name} requirements?
-                </h2>
-                <p className="mt-3 text-[15px] leading-[1.7] text-panel-ink/60">
-                  Share your preferred variety, quality grade, order quantity, packaging
-                  requirements, and delivery destination. Our team will review your
-                  requirements and get back to you with suitable sourcing options and
-                  indicative commercial terms.
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-wrap gap-3">
-                <QuoteButton product={product.name} variant="primary" size="lg">
-                  <FileText className="size-4" aria-hidden />
-                  Request a Quote
-                </QuoteButton>
-                <a
-                  href={whatsappHref(product.name)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonStyles({ variant: "glass", size: "lg" })}
-                >
-                  <WhatsAppIcon className="size-4" />
-                  WhatsApp Us
-                </a>
-              </div>
-            </div>
-          </div>
+          <ProductCta product={product} />
         </Reveal>
       </Section>
 

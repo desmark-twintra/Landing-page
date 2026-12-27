@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
-import type { Product } from "@/content/products";
+import { isService, type Product } from "@/content/products";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 
 /**
  * Phone/tablet-only product cards: image on top, content below, one column on
@@ -43,12 +44,21 @@ export function MobileProductList({ products }: { products: Product[] }) {
                 </h3>
               </div>
 
-              <span
-                aria-hidden
-                className="flex size-11 shrink-0 items-center justify-center rounded-full border border-outline/20 text-heading transition-colors group-active:border-chilli group-active:bg-chilli group-active:text-cream"
-              >
-                <ArrowUpRight className="size-4.5" />
-              </span>
+              {isService(product) ? (
+                <span
+                  aria-hidden
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full border border-outline/20 text-heading transition-colors group-active:border-chilli group-active:bg-chilli group-active:text-cream"
+                >
+                  <ArrowUpRight className="size-4.5" />
+                </span>
+              ) : (
+                // Raised above the link that is stretched over the whole card.
+                <AddToCartButton
+                  slug={product.slug}
+                  iconOnly
+                  className="relative z-10"
+                />
+              )}
             </div>
 
             <p className="mt-2 text-[14px] leading-[1.55] text-ink-mid">
