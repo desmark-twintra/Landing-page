@@ -5,18 +5,16 @@ import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/but
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 
 /**
- * Any "Request Quote" trigger on the site. Passing a product name pre-fills the
- * drawer so the buyer never has to re-state what they were just looking at.
+ * The "Request Quote" trigger. It belongs to the header only (and its mobile
+ * menu); everywhere else the way in is the cart.
  */
 export function QuoteButton({
-  product,
   variant = "primary",
   size = "md",
   className,
   interactive = false,
   children = "Request Quote",
 }: {
-  product?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
   className?: string;
@@ -33,7 +31,7 @@ export function QuoteButton({
         variant={variant as "glass" | "primary"}
         size={size}
         className={className}
-        onClick={() => open(product)}
+        onClick={open}
       >
         {children}
       </InteractiveHoverButton>
@@ -46,7 +44,7 @@ export function QuoteButton({
       variant={variant}
       size={size}
       className={className}
-      onClick={() => open(product)}
+      onClick={open}
     >
       {children}
     </Button>

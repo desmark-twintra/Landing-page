@@ -6,10 +6,11 @@
  * when a custom domain is registered.
  *
  * Resolution order:
- *   1. `NEXT_PUBLIC_SITE_URL` — set this in Vercel once a real domain is live.
- *   2. `VERCEL_PROJECT_PRODUCTION_URL` — the production hostname Vercel injects
- *      into every deployment, so preview builds resolve to themselves rather
- *      than to a hard-coded origin.
+ *   1. `NEXT_PUBLIC_SITE_URL` — must be set on the live Vercel project. Change
+ *      it there when a custom domain is registered.
+ *   2. `VERCEL_PROJECT_PRODUCTION_URL` — the project's production hostname, which
+ *      Vercel injects into every deployment. The dev site relies on it. It is not
+ *      always an address that works, so the live site must not.
  *   3. The deployment literal, for local `bun dev`.
  *
  * Never carries a trailing slash: callers build paths as `${SITE_URL}/about`.
@@ -20,6 +21,20 @@ export const SITE_URL = (
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "https://desmark-twintra.vercel.app")
 ).replace(/\/+$/, "");
+
+/**
+ * Stops a build that would point search engines at the dead `prod-desmark`
+ * address, as the live site once did: every canonical, the sitemap and
+ * robots.txt named a host that returned 404, which kept the site out of Google.
+ * Called from next.config.ts, on the resolved value, so it covers both variables.
+ */
+export function assertSiteUrl() {
+  if (!SITE_URL.includes("prod-desmark")) return;
+  throw new Error(
+    `The site URL is ${SITE_URL}, which does not exist. Canonical tags, robots.txt and sitemap.xml would all point to a 404.\n` +
+      "Set NEXT_PUBLIC_SITE_URL=https://desmark-twintra.vercel.app for Production in Vercel (Settings > Environment Variables), then redeploy.",
+  );
+}
 
 /** Absolute URL for a root-relative path. `absoluteUrl("/about")`. */
 export function absoluteUrl(path: string): string {

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Outfit, Ubuntu } from "next/font/google";
-import { company } from "@/content/company";
+import { company, homeSeo } from "@/content/company";
 import { OG_IMAGE, SITE_URL } from "@/lib/site";
 import { organizationJsonLd, webSiteJsonLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/json-ld";
 import { SiteHeader } from "@/components/sections/site-header";
 import { MobileCtaBar } from "@/components/sections/mobile-cta-bar";
-import { DesktopEnquireBar } from "@/components/sections/desktop-enquire-bar";
+import { DesktopWhatsAppButton } from "@/components/sections/desktop-whatsapp-button";
 import { Footer } from "@/components/sections/footer";
+import { CartProvider } from "@/components/cart/cart-provider";
 import { QuoteProvider } from "@/components/quote/quote-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ScrollViewportProvider } from "@/components/scroll-viewport-context";
@@ -31,16 +32,21 @@ const ubuntu = Ubuntu({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${company.name} — ${company.tagline}`,
+    default: homeSeo.title,
     template: `%s · ${company.name}`,
   },
-  description: company.heroLead,
+  description: homeSeo.description,
   keywords: [
-    "chilli exporter India",
     "dried red chilli supplier",
     "Teja chilli",
     "Sannam chilli",
     "chilli powder wholesale",
+    "Gundu chilli supplier",
+    "tamarind wholesale",
+    "garlic wholesale India",
+    "coriander seeds supplier",
+    "green cardamom supplier",
+    "Ponni rice wholesale",
     "agricultural trading LLP",
     "FSSAI registered spice trader",
     "Chennai spice trading",
@@ -50,18 +56,15 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: company.name,
-    title: `${company.name} — ${company.tagline}`,
-    description: company.heroLead,
+    title: homeSeo.title,
+    description: homeSeo.description,
     locale: "en_IN",
     url: "/",
     images: [OG_IMAGE],
   },
-  twitter: {
-    card: "summary_large_image",
-    title: `${company.name} — ${company.tagline}`,
-    description: company.heroLead,
-    images: [OG_IMAGE],
-  },
+  /* Card type only. Next fills the title, description and image from each page's
+     own `openGraph`; set here, they would override every page's. */
+  twitter: { card: "summary_large_image" },
   robots: {
     index: true,
     follow: true,
@@ -86,24 +89,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/*
-          Decide the hero intro before anything paints.
+          Hide the home hero's image until its drop-in starts. The browser paints
+          the server's HTML long before React hydrates, so without this the image
+          would show settled in place and then jump up to fall. Only the image:
+          the headline and text stay visible throughout. See globals.css.
 
-          The server cannot know whether this visitor has already seen the
-          intro, so it emits the settled hero with the copy visible — that is
-          what keeps the `h1` readable without scripts. But the browser paints
-          that HTML as soon as it arrives, long before React hydrates, so
-          hiding the copy from a layout effect still let it flash on screen.
-
-          This runs synchronously in `<head>`, before `<body>` is parsed, and
-          stamps the decision onto `<html>`. The rule in globals.css keyed to
-          `[data-hero-intro="run"]` then hides the copy in the very first paint.
-          Same technique next-themes uses to avoid a theme flash.
+          With reduced motion there is no intro, so nothing is hidden.
         */}
         <script
-          // No user input reaches this; it reads sessionStorage and a media
-          // query, and writes one attribute.
+          // No user input reaches this; it only reads a media query.
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=sessionStorage.getItem('dt-hero-intro-played-v2')==='1';var m=window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!p&&!m){var d=document.documentElement;d.setAttribute('data-hero-intro','run');d.setAttribute('data-hero-pile-hidden','')}}catch(e){}})()`,
+            __html: `(function(){try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.setAttribute('data-hero-pile-hidden','')}catch(e){}})()`,
           }}
         />
       </head>
@@ -118,13 +114,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <ScrollViewportProvider>
             <QuoteProvider>
-              <SiteHeader />
-              <AppScrollArea>
-                <main className="flex-1">{children}</main>
-                <Footer />
-              </AppScrollArea>
-              <MobileCtaBar />
-              <DesktopEnquireBar />
+              <CartProvider>
+                <SiteHeader />
+                <AppScrollArea>
+                  <main className="flex-1">{children}</main>
+                  <Footer />
+                </AppScrollArea>
+                <MobileCtaBar />
+                <DesktopWhatsAppButton />
+              </CartProvider>
             </QuoteProvider>
           </ScrollViewportProvider>
         </ThemeProvider>

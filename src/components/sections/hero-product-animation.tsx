@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { heroProducts } from "@/content/hero-products";
 import { useReducedMotionSafe } from "@/lib/hydration";
-import { HOLD_END, IMPACT, MOVE_END, useHeroIntro } from "./hero-intro-context";
+import { IMPACT, SWAP_MS, useHeroIntro } from "./hero-intro-context";
+import { HeroProductDots } from "./hero-product-dots";
 
 /**
- * The hero's imagery: a cut-out chilli pile that drops in, lands with an
+ * The hero's imagery: a cut-out product pile that drops in, lands with an
  * impact, throws a burst of spice dust, then settles into a slow idle float
- * under a pulsing heat glow.
+ * under a pulsing glow. Only the product the page opened on falls; the rest
+ * take its place in the settled slot, one at a time.
  *
  * Ported from the `Desmark Chilli Animation` design canvas. Only the
  * choreography came across — the canvas ships a browser-side Babel transform
@@ -122,34 +125,27 @@ function buildMotes(n: number): Mote[] {
   return a;
 }
 
-/* Warmed toward the hero's own palette — the canvas reds were picked against
-   cream and read muddy on this dark panel. */
-const REDS = ["#e8743b", "#d94f2a", "#f08a52", "#c0392b", "#e05f3a"];
-const GOLD = "#e8a13c";
-
 const DENSITY = 46;
 const BURST_FULL = buildBurst(DENSITY);
 const MOTES_FULL = buildMotes(Math.max(8, Math.round(DENSITY * 0.6)));
 
-export function HeroChilliAnimation() {
+export function HeroProductAnimation() {
   const reduced = useReducedMotionSafe();
-  /* The clock and the centring offset are shared with the copy column, so both
-     halves of the hero move on one timeline. `measureRef` goes on the wrapper
-     below — its centre is what gets measured against the viewport. */
-  const { T, offset, offsetY, measureRef } = useHeroIntro();
+  const { T, slotRef, product, swapping, setHeld } = useHeroIntro();
+  const { main, accent } = product.dust;
 
   /** Pile width in px, so design-space offsets can be scaled to the real box. */
   const [width, setWidth] = useState(0);
 
   useEffect(() => {
-    const el = measureRef.current;
+    const el = slotRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       setWidth(entry.contentRect.width);
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [measureRef]);
+  }, [slotRef]);
 
   /* One `unit` converts every design-space distance below into real pixels. */
   const unit = width > 0 ? width / DESIGN_W : 0;
@@ -164,7 +160,6 @@ export function HeroChilliAnimation() {
     : MOTES_FULL;
 
   const eo = easeOutCubic;
-  const eio = easeInOutCubic;
   const eob = easeOutBack;
 
   /* ---- pile choreography (design units; scaled by `unit` at paint) ---- */
@@ -173,36 +168,9 @@ export function HeroChilliAnimation() {
     { t: IMPACT, v: 0, ease: eo },
   ]);
 
-  /* The travel. Unlike every other offset here this is already in real pixels —
-     it comes from `getBoundingClientRect`, not the 1120-unit design space — so
-     it must NOT be scaled by `unit`. The pile starts shifted left by `offset`
-     (centred in the viewport), holds there, then rides back to 0, which is its
-     natural grid cell. Resting at zero translation is what guarantees the final
-     frame matches the static layout exactly. */
-  const tx = key(T, [
-    { t: 0, v: -offset },
-    { t: HOLD_END, v: -offset },
-    { t: MOVE_END, v: 0, ease: eio },
-  ]);
-
-  /* The vertical half of the same correction. On desktop this is near zero (the
-     grid centres its rows), but when the hero stacks the hidden copy still
-     reserves its row and would otherwise leave the pile sitting low on screen
-     instead of centred. Same rule as `tx`: real pixels, never scaled by `unit`. */
-  const tyCentre = key(T, [
-    { t: 0, v: -offsetY },
-    { t: HOLD_END, v: -offsetY },
-    { t: MOVE_END, v: 0, ease: eio },
-  ]);
-
   const sc = key(T, [
     { t: 0, v: 1.06 },
     { t: IMPACT, v: 1.0, ease: eo },
-    { t: HOLD_END, v: 1.0 },
-    /* A push-in as it starts to move. The canvas used 1.32, which overflows the
-       fold at hero scale — 1.12 keeps the gesture without breaking min-h-svh. */
-    { t: HOLD_END + 0.35, v: 1.12, ease: eio },
-    { t: MOVE_END, v: 1.0, ease: eio },
   ]);
   // squash & stretch on landing
   const sy = key(T, [
@@ -266,7 +234,7 @@ export function HeroChilliAnimation() {
         );
         const y = px(Math.sin(p.ang) * p.dist * ef - ef * ef * p.rise);
         const sz = px(p.size * (0.6 + 0.4 * f));
-        const col = p.golden ? GOLD : REDS[i % REDS.length];
+        const col = p.golden ? accent : main[i % main.length];
         return (
           <span
             key={`b${i}`}
@@ -300,7 +268,7 @@ export function HeroChilliAnimation() {
               width: sz,
               height: sz,
               transform: `translate3d(${x - sz / 2}px, ${y - sz / 2}px, 0)`,
-              background: p.gold ? GOLD : "#e05f3a",
+              background: p.gold ? accent : main[4],
               opacity: op,
               filter: "blur(0.4px)",
             }}
@@ -310,87 +278,99 @@ export function HeroChilliAnimation() {
 
   return (
     <div
-      /* The pre-paint rule in globals.css holds this invisible until the offset
-         has been measured, so the pile's first visible frame is the centred one
-         rather than its settled slot. Covers the backlight too, which would
-         otherwise show in the wrong place for the same instant. */
-      data-hero-pile
-      className="relative isolate flex w-full items-center justify-center py-6 lg:justify-end lg:py-10"
+      /* Mouse only: a touch "enters" on tap and never leaves, which would hold
+         the rotation for good. Likewise focus counts only when it is visible,
+         so clicking a dot does not hold it either. */
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setHeld(false)}
+      onFocus={(e) => e.target.matches(":focus-visible") && setHeld(true)}
+      onBlur={() => setHeld(false)}
     >
-      {/* Backlight, so the pods appear lit from within the panel. Clipped by the
-          hero's `overflow-hidden`, so it can never widen the page. */}
       <div
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 aspect-square w-[130%] max-w-none"
-        style={{
-          /* Travels with the pile, so the light stays behind the subject rather
-             than being left behind in the centre of the screen. */
-          transform: `translate3d(calc(-50% + ${tx}px), calc(-50% + ${tyCentre}px), 0)`,
-          willChange: "transform",
-          background:
-            "radial-gradient(circle at 50% 50%, rgba(255,124,64,0.4) 0%, rgba(214,69,40,0.2) 40%, transparent 70%)",
-        }}
-      />
-
-      {/* The measured box. It is never transformed — a translated element would
-          report a shifted `getBoundingClientRect`, and the measurement that
-          drives the travel would feed back on itself. The moving parts all sit
-          on the inner layer instead. */}
-      <div
-        ref={measureRef}
-        className="relative w-full max-w-[20rem] sm:max-w-md lg:max-w-lg"
-        style={{ aspectRatio: String(PILE_ASPECT) }}
+        /* Held invisible by globals.css until the drop starts, so the pile is
+           never seen settled first. Covers the backlight too. */
+        data-hero-pile
+        className="relative isolate flex w-full items-center justify-center py-6 transition-opacity duration-300 lg:justify-end lg:py-10"
       >
-        <div
-          className="absolute inset-0"
-          style={{
-            transform: `translate3d(${tx}px, ${tyCentre}px, 0)`,
-            willChange: "transform",
-          }}
-        >
-        {/* Heat glow. Additive rather than the canvas's multiply — this panel is
-            dark, and multiply would only darken it further. */}
+        {/* Backlight, so the pods appear lit from within the panel. Clipped by the
+            hero's `overflow-hidden`, so it can never widen the page. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute left-1/2 top-1/2 -z-10 aspect-square w-[120%] rounded-full mix-blend-screen"
+          className="pointer-events-none absolute left-1/2 top-1/2 -z-10 aspect-square w-[130%] max-w-none -translate-x-1/2 -translate-y-1/2"
           style={{
-            transform: `translate3d(calc(-50% + ${px(shx)}px), calc(-50% + ${px(shy)}px), 0) scale(${glowSc})`,
-            opacity: glowOp * 0.55,
             background:
-              "radial-gradient(circle, rgba(224,95,58,0.55) 0%, rgba(192,57,43,0.28) 34%, transparent 62%)",
-            filter: "blur(8px)",
-            willChange: "transform, opacity",
+              "radial-gradient(circle at 50% 50%, var(--hero-back-1) 0%, var(--hero-back-2) 40%, transparent 70%)",
           }}
         />
 
-        {/* Contact shadow — grounds the pile so it does not float in a void. */}
+        {/* The slot. Never transformed itself; the moving parts sit inside it. */}
         <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-[14%] bottom-[4%] -z-10 h-[10%] rounded-[50%] blur-2xl"
-          style={{
-            background: "rgba(60,12,4,0.55)",
-            opacity: 0.9 * settled,
-            transform: `translate3d(${px(shx)}px, ${px(shy)}px, 0) scaleX(${sc})`,
-          }}
-        />
-
-        {/* The pile itself. */}
-        <div
-          className="absolute inset-0"
-          style={{
-            transform: `translate3d(${px(shx)}px, ${px(ty + lifeY + shy)}px, 0) rotate(${rot + lifeR}deg) scale(${sc * sx}, ${sc * sy})`,
-            willChange: "transform",
-          }}
+          ref={slotRef}
+          className="relative w-full max-w-[20rem] sm:max-w-md lg:max-w-lg"
+          style={{ aspectRatio: String(PILE_ASPECT) }}
         >
-          <Image
-            src="/products/chilli-pile.webp"
-            alt="A pile of sun-dried whole red chillies"
-            fill
-            priority
-            sizes="(min-width: 1024px) 36vw, (min-width: 640px) 50vw, 85vw"
-            className="object-contain [filter:drop-shadow(0_22px_26px_rgba(120,20,10,0.35))]"
+          {/* Heat glow. Additive rather than the canvas's multiply — this panel is
+              dark, and multiply would only darken it further. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-1/2 -z-10 aspect-square w-[120%] rounded-full mix-blend-screen"
+            style={{
+              transform: `translate3d(calc(-50% + ${px(shx)}px), calc(-50% + ${px(shy)}px), 0) scale(${glowSc})`,
+              opacity: glowOp * 0.55,
+              background:
+                "radial-gradient(circle, var(--hero-heat-1) 0%, var(--hero-heat-2) 34%, transparent 62%)",
+              filter: "blur(8px)",
+              willChange: "transform, opacity",
+            }}
           />
-        </div>
+
+          {/* Contact shadow — grounds the pile so it does not float in a void. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-[14%] bottom-[4%] -z-10 h-[10%] rounded-[50%] blur-2xl"
+            style={{
+              background: "var(--hero-shadow)",
+              opacity: 0.9 * settled,
+              transform: `translate3d(${px(shx)}px, ${px(shy)}px, 0) scaleX(${sc})`,
+            }}
+          />
+
+          {/* The pile itself. */}
+          <div
+            className="absolute inset-0"
+            style={{
+              transform: `translate3d(${px(shx)}px, ${px(ty + lifeY + shy)}px, 0) rotate(${rot + lifeR}deg) scale(${sc * sx}, ${sc * sy})`,
+              willChange: "transform",
+            }}
+          >
+            {/* The hand-over between products. Its own layer, because the parent's
+                transform is rewritten every frame by the float. */}
+            <div
+              className="absolute inset-0 transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                transitionDuration: `${SWAP_MS}ms`,
+                opacity: swapping ? 0 : 1,
+                transform: swapping ? "rotate(-7deg) scale(0.92)" : "none",
+              }}
+            >
+              {heroProducts.map((p, i) => (
+                /* globals.css displays one of these at a time. Only the first is
+                   on screen at load; the rest are lazy, so they cost nothing
+                   until the rotation asks for them. */
+                <div key={p.id} data-hero-image={p.id} className="absolute inset-0">
+                  <Image
+                    src={p.image}
+                    alt={p.alt}
+                    fill
+                    loading={i === 0 ? "eager" : "lazy"}
+                    fetchPriority={i === 0 ? "high" : "auto"}
+                    sizes="(min-width: 1024px) 36vw, (min-width: 640px) 50vw, 85vw"
+                    className="object-contain [filter:drop-shadow(0_22px_26px_color-mix(in_srgb,var(--hero-shadow)_65%,transparent))]"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
 
           {/* Dust. Above the pile so the burst reads as thrown toward the
               viewer. */}
@@ -400,6 +380,8 @@ export function HeroChilliAnimation() {
           </div>
         </div>
       </div>
+
+      <HeroProductDots />
     </div>
   );
 }

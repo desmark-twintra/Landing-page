@@ -1,30 +1,27 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
-import { products, productsIntro, tradeTerms } from "@/content/products";
+import {
+  isService,
+  productTabs,
+  productsIntro,
+  tradeTerms,
+  type Product,
+} from "@/content/products";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Reveal } from "@/components/ui/reveal";
 import { buttonStyles } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MobileProductList } from "./mobile-product-list";
-
-const FILTERS = [
-  { label: "All", value: "All" },
-  { label: "Whole", value: "Whole Spice" },
-  { label: "Ground", value: "Ground Spice" },
-  { label: "Variety", value: "Named Variety" },
-  { label: "Service", value: "Trade Service" },
-] as const;
+import { ProductTabIcon } from "./product-tab-icon";
 
 export function ProductCard({
   product,
   index = 0,
 }: {
-  product: (typeof products)[number];
+  product: Product;
   index?: number;
 }) {
   return (
@@ -42,7 +39,7 @@ export function ProductCard({
           >
             <Image
               src={product.image}
-              alt={product.name}
+              alt={product.imageAlt ?? product.name}
               fill
               sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
               className="object-cover"
@@ -85,13 +82,13 @@ export function ProductCard({
             ))}
           </ul>
 
-          <div className="mt-auto pt-6">
+          <div className="mt-auto flex items-center gap-2.5 pt-6">
             <Link
               href={`/products/${product.slug}`}
               className={buttonStyles({
                 variant: "outline",
                 size: "md",
-                className: "group/link w-full",
+                className: "group/link min-w-0 flex-1",
               })}
             >
               View Details
@@ -100,6 +97,7 @@ export function ProductCard({
                 aria-hidden
               />
             </Link>
+            {!isService(product) && <AddToCartButton slug={product.slug} iconOnly />}
           </div>
         </div>
       </div>
@@ -107,11 +105,21 @@ export function ProductCard({
   );
 }
 
-export function Products() {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["value"]>("All");
-  const visible =
-    filter === "All" ? products : products.filter((p) => p.category === filter);
+/** ProductCard grid on desktop, touch-sized cards on phones and tablets (below `lg`). */
+export function ProductGrid({ products }: { products: Product[] }) {
+  return (
+    <>
+      <div className="mt-8 hidden gap-6 lg:grid lg:grid-cols-3">
+        {products.map((product, i) => (
+          <ProductCard key={product.slug} product={product} index={i % 3} />
+        ))}
+      </div>
+      <MobileProductList products={products} />
+    </>
+  );
+}
 
+export function Products() {
   return (
     <Section id="products" className="bg-cream-deep/40">
       <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
@@ -137,32 +145,25 @@ export function Products() {
         </p>
       </Reveal>
 
-      <div className="mt-8 flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            onClick={() => setFilter(f.value)}
-            className={cn(
-              "flex h-10 items-center rounded-full border px-4 text-[13px] font-medium transition-colors",
-              filter === f.value
-                ? "border-transparent bg-chilli text-cream"
-                : "border-outline/15 bg-card text-ink-mid hover:border-outline/30 hover:text-heading",
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <Tabs defaultValue={productTabs[0].value} className="mt-8">
+        <TabsList aria-label="Product categories">
+          {productTabs.map((tab) => (
+            <TabsTrigger
+              key={tab.value}
+              value={tab.value}
+              icon={<ProductTabIcon tab={tab.value} className="size-4.5" />}
+            >
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      <div className="mt-8 hidden gap-6 lg:grid lg:grid-cols-3">
-        {visible.map((product, i) => (
-          <ProductCard key={product.slug} product={product} index={i % 3} />
+        {productTabs.map((tab) => (
+          <TabsContent key={tab.value} value={tab.value} className="pt-3 lg:pt-0">
+            <ProductGrid products={tab.products} />
+          </TabsContent>
         ))}
-      </div>
-
-      {/* Mobile/tablet: list rows + basket toggle instead of cards (below `lg`) */}
-      <MobileProductList products={visible} />
+      </Tabs>
 
       {/* Shared trade terms — identical for every line, so stated once */}
       <Reveal delay={1}>

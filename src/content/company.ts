@@ -12,6 +12,13 @@ export const company = {
   sector: "Agricultural Products Trading · India",
 } as const;
 
+/** Search-result title and description for the home page. */
+export const homeSeo = {
+  title: "Desmark Twintra LLP | Dried Red Chilli Supplier in Chennai",
+  description:
+    "Desmark Twintra LLP supplies dried red chillies, chilli powder, tamarind, garlic, coriander, cardamom and rice to wholesalers and food processors from Chennai, India.",
+};
+
 export const contact = {
   company: "Desmark Twintra LLP",
   email: "desmarktwintrallp@gmail.com",
@@ -55,19 +62,10 @@ export const aboutCopy = {
   ],
 };
 
-export const aboutStats: {
-  /** Rendered as-is when `to` is absent, and as the pre-JS fallback when it isn't. */
-  value: string;
-  label: string;
-  /** Set only on figures that should count up; "Dual" and "PAN" have no digits. */
-  to?: number;
-  /** Trailing glyph held static beside the counting figure. */
-  suffix?: string;
-}[] = [
+export const aboutStats: { value: string; label: string }[] = [
   {
-    value: "3+",
-    to: 3,
-    suffix: "+",
+    /* The active entries in `certifications` above. */
+    value: String(certifications.filter((c) => c.status === "active").length),
     label: "Government Registrations & Certifications",
   },
   {
@@ -76,8 +74,6 @@ export const aboutStats: {
   },
   {
     value: "100%",
-    to: 100,
-    suffix: "%",
     label: "Compliance-First Approach",
   },
   {

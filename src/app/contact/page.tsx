@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import { OG_IMAGE } from "@/lib/site";
-import { company, contact } from "@/content/company";
+import { company } from "@/content/company";
 import { Contact } from "@/components/sections/contact";
 import { JsonLd } from "@/components/json-ld";
 import { contactPageJsonLd } from "@/lib/structured-data";
 
-const contactDescription = `Talk to ${company.name} about chilli supply — grades, packing and indicative terms. Email ${contact.email} or reach us on WhatsApp.`;
+const contactTitle = "Contact Us for Bulk Chilli & Spice Quotes";
+const contactDescription = `Ask ${company.name} in Chennai for a bulk quote on chillies, spices or rice. Send your grade, packing and quantity by form, email, phone or WhatsApp.`;
 
 export const metadata: Metadata = {
-  title: "Contact Us",
+  title: contactTitle,
   description: contactDescription,
   alternates: { canonical: "/contact" },
   openGraph: {
     type: "website",
     url: "/contact",
-    title: `Contact Us · ${company.name}`,
+    title: `${contactTitle} · ${company.name}`,
     description: contactDescription,
     images: [OG_IMAGE],
   },

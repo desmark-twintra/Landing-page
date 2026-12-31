@@ -8,13 +8,13 @@ import { JsonLd } from "@/components/json-ld";
 import { productListJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = {
-  title: "Products",
+  title: productsIntro.metaTitle,
   description: productsIntro.metaDescription,
   alternates: { canonical: "/products" },
   openGraph: {
     type: "website",
     url: "/products",
-    title: `Products · ${company.name}`,
+    title: `${productsIntro.metaTitle} · ${company.name}`,
     description: productsIntro.metaDescription,
     images: [OG_IMAGE],
   },
@@ -39,7 +39,7 @@ export default function ProductsPage() {
             {productsIntro.label}
           </p>
           <h1 className="mt-4 max-w-3xl font-display text-[2.4rem] leading-[1.08] tracking-[-0.02em] text-panel-ink text-balance-tight sm:text-[3.2rem]">
-            {productsIntro.flagshipName}
+            {productsIntro.pageTitle}
           </h1>
           <p className="mt-5 max-w-xl text-[15.5px] leading-[1.75] text-panel-ink/60">
             Every line below is traded by {company.name} under one accountable,

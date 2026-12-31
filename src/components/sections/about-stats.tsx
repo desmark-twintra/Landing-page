@@ -1,11 +1,8 @@
-"use client";
-
 import { aboutStats } from "@/content/company";
-import { NumberTicker } from "@/components/ui/number-ticker";
 
 /**
  * The four-up credentials grid, shared by the home teaser and /about so the
- * two stay in step. Client-side because the numeric figures count up on entry.
+ * two stay in step.
  */
 export function AboutStats() {
   return (
@@ -21,14 +18,7 @@ export function AboutStats() {
             {stat.label}
           </dt>
           <dd className="font-display text-[2.5rem] leading-none tracking-[-0.02em] text-heading sm:text-[3rem]">
-            {stat.to === undefined ? (
-              stat.value
-            ) : (
-              <>
-                <NumberTicker value={stat.to} />
-                {stat.suffix}
-              </>
-            )}
+            {stat.value}
           </dd>
           <span
             aria-hidden

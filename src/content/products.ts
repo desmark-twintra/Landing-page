@@ -1,21 +1,22 @@
-export type Product = {
-  slug: string;
-  name: string;
-  category: string;
-  summary: string;
-  description: string;
-  /** Layered CSS gradient used as the card / hero artwork. */
-  gradient: string;
-  /** Photo shown under the gradient tint — path under /public. */
-  image: string;
-  tags: string[];
-  /** Product-level attributes. Values stay buyer-negotiated — no fixed claims. */
-  attributes: { label: string; value: string }[];
-};
+import { cardamom } from "./catalogue/cardamom";
+import { dhaniya } from "./catalogue/dhaniya";
+import { garlic } from "./catalogue/garlic";
+import { gundumolagai } from "./catalogue/gundumolagai";
+import { rice } from "./catalogue/rice";
+import { tamarind } from "./catalogue/tamarind";
+import type {
+  LabelledValue,
+  Product,
+  ProductGroup,
+  ProductLine,
+  ProductSpecs,
+} from "./catalogue/types";
+
+export type { Product, ProductGroup } from "./catalogue/types";
 
 /**
- * Company-level trade terms. Identical across the catalogue, so they live here
- * once rather than being repeated on every product.
+ * Company-level trade terms. The default for every product, so they live here once;
+ * a line with its own terms overrides them via `tradeTerms`.
  */
 export const tradeTerms = [
   { label: "Market", value: "Domestic India (Phase 1)" },
@@ -29,21 +30,27 @@ export const tradeTerms = [
 ];
 
 export const productsIntro = {
+  /** The /products h1. `title` below is the section heading shared across pages. */
+  pageTitle: "Indian Spices, Rice & Farm Produce",
   label: "What We Trade",
   title: "India's Finest Products,\nDelivered with Confidence",
-  lead: "India is the world's largest producer and exporter of chillies, and Desmark Twintra is positioned to be a reliable intermediary in this ecosystem. We source high-quality dried red chillies, chilli powder, and related variants from established growing regions, ensuring consistent quality grades for both domestic and future export shipments.",
+  lead: "India is the world's largest producer and exporter of chillies, and they remain our flagship: dried red chillies, chilli powder, and related variants from established growing regions. Alongside them we supply tamarind, garlic, dhaniya, cardamom and rice, with the same attention to consistent quality grades for both domestic and future export shipments.",
   flagship: "Flagship Category",
   flagshipName: "Red Chillies & Chilli Variants",
+  metaTitle: "Wholesale Chillies, Spices & Rice",
   /* Written to length for search results — `lead` is prose and truncates
      mid-sentence when sliced. */
   metaDescription:
-    "Dried red chillies, chilli powder and named varieties — Teja and Sannam — sourced from established Indian growing regions and graded before every lot is committed.",
+    "Dried red chillies, chilli powder, tamarind, garlic, coriander seeds, cardamom and rice, supplied in bulk from Chennai to wholesalers and food processors.",
 };
 
-export const products: Product[] = [
+/** The original chilli lines and trade services: single pages, no varieties. */
+const standalone: Product[] = [
   {
     slug: "dried-red-chilli",
     name: "Dried Red Chilli",
+    seoTitle: "Dried Red Chilli Supplier in Chennai",
+    group: "chilli",
     category: "Whole Spice",
     summary:
       "Sun-dried whole red chillies sourced from established growing regions, sorted for colour and grade consistency.",
@@ -63,6 +70,8 @@ export const products: Product[] = [
   {
     slug: "chilli-powder",
     name: "Chilli Powder",
+    seoTitle: "Chilli Powder Wholesale Supplier",
+    group: "chilli",
     category: "Ground Spice",
     summary:
       "Ground chilli in buyer-specified mesh, supplied to food processors, packers and institutional kitchens.",
@@ -82,6 +91,8 @@ export const products: Product[] = [
   {
     slug: "teja-variety",
     name: "Teja Variety",
+    seoTitle: "Teja Dried Chilli Supplier",
+    group: "chilli",
     category: "Named Variety",
     summary:
       "The high-pungency variety most sought after by export buyers and oleoresin processors.",
@@ -101,6 +112,8 @@ export const products: Product[] = [
   {
     slug: "sannam-variety",
     name: "Sannam Variety",
+    seoTitle: "Sannam S4 Dried Chilli Supplier",
+    group: "chilli",
     category: "Named Variety",
     summary:
       "The dependable all-rounder — balanced colour and heat, widely used across Indian kitchens and trade.",
@@ -120,6 +133,8 @@ export const products: Product[] = [
   {
     slug: "bulk-trade",
     name: "Bulk Trade",
+    seoTitle: "Bulk Spice & Produce Procurement",
+    group: "services",
     category: "Trade Service",
     summary:
       "Large-volume procurement handled end to end — sourcing, grading, documentation and delivery.",
@@ -139,6 +154,8 @@ export const products: Product[] = [
   {
     slug: "export-grade-sorting",
     name: "Export-Grade Sorting",
+    seoTitle: "Lot Grading & Quality Checks",
+    group: "services",
     category: "Trade Service",
     summary:
       "Lot-by-lot evaluation for moisture, colour and grade consistency — the discipline behind every shipment.",
@@ -157,6 +174,154 @@ export const products: Product[] = [
   },
 ];
 
+/** In catalogue order. Each has a main page plus one page per variety. */
+const lines: ProductLine[] = [
+  gundumolagai,
+  tamarind,
+  garlic,
+  dhaniya,
+  cardamom,
+  rice,
+];
+
+const imagePath = (slug: string) => `/products/${slug}.jpg`;
+
+/** A line's main product, followed by its varieties with inherited fields filled in. */
+function expandLine({ main, packaging, varieties }: ProductLine): Product[] {
+  return [
+    { ...main, image: imagePath(main.slug) },
+    ...varieties.map(({ form, checks, applications, ...variety }) => ({
+      ...variety,
+      group: main.group,
+      line: main.slug,
+      gradient: main.gradient,
+      image: imagePath(variety.slug),
+      tradeTerms: main.tradeTerms,
+      attributes: [
+        { label: "Product form", value: form },
+        { label: "Quality checks", value: checks },
+        { label: "Applications", value: applications },
+        { label: "Packaging", value: packaging },
+      ],
+    })),
+  ];
+}
+
+const SPEC_LABELS: [keyof ProductSpecs, string][] = [
+  ["heatLevel", "Heat level (SHU)"],
+  ["colourValue", "Colour value"],
+  ["moisture", "Moisture"],
+  ["packingSizes", "Packing sizes"],
+  ["minimumOrder", "Minimum order"],
+  ["sourceRegion", "Source region"],
+];
+
+/** Every row of the attributes table: confirmed specs first, unfilled ones left out. */
+export function getAttributes(product: Product): LabelledValue[] {
+  const specs = SPEC_LABELS.flatMap(([key, label]) => {
+    const value = product.specs?.[key]?.trim();
+    return value ? [{ label, value }] : [];
+  });
+  return [...specs, ...product.attributes];
+}
+
+export const isService = (product: Product) => product.group === "services";
+
+/** Every product with a page of its own — routes, sitemap and enquiry options. */
+export const products: Product[] = [
+  ...standalone.filter((p) => !isService(p)),
+  ...lines.flatMap(expandLine),
+  ...standalone.filter(isService),
+];
+
+/** The six main products that branch into varieties. */
+export const productLines = products.filter((p) => p.about);
+
+/** One card per product: varieties sit behind their main product. No services. */
+export const mainProducts = products.filter((p) => !p.line && !isService(p));
+
+export const tradeServices = products.filter(isService);
+
 export function getProduct(slug: string): Product | undefined {
   return products.find((p) => p.slug === slug);
+}
+
+export function getVarieties(lineSlug: string): Product[] {
+  return products.filter((p) => p.line === lineSlug);
+}
+
+const productGroups: { value: ProductGroup; label: string }[] = [
+  { value: "chilli", label: "Chilli" },
+  { value: "tamarind", label: "Tamarind" },
+  { value: "garlic", label: "Garlic" },
+  { value: "dhaniya", label: "Dhaniya" },
+  { value: "cardamom", label: "Cardamom" },
+  { value: "rice", label: "Rice" },
+  { value: "services", label: "Services" },
+];
+
+/**
+ * What each group's tab lists. A group made of one main product opens straight
+ * onto its varieties; the others list everything they hold.
+ */
+function getGroupProducts(group: ProductGroup): Product[] {
+  const inGroup = products.filter((p) => p.group === group);
+  const main = inGroup.filter((p) => !p.line);
+  return main.length === 1 ? inGroup.filter((p) => p.line) : inGroup;
+}
+
+/* Chilli appears twice because it holds twice as many products. Its spacing
+   keeps two chilli cards from touching in the three-column grid. */
+const MIX_ORDER: ProductGroup[] = [
+  "chilli",
+  "tamarind",
+  "chilli",
+  "garlic",
+  "dhaniya",
+  "cardamom",
+  "rice",
+];
+
+/**
+ * Every product and variety, dealt out one group at a time so the "All" tab
+ * reads as a mix rather than an index. The order is fixed, not random: a
+ * shuffle would differ between server and client. Each group starts at a
+ * different point in its list, which scatters the main products too.
+ */
+function mixProducts(): Product[] {
+  const queues = new Map(
+    [...new Set(MIX_ORDER)].map((group, offset) => {
+      const items = products.filter((p) => p.group === group);
+      const start = offset % items.length;
+      return [group, [...items.slice(start), ...items.slice(0, start)]];
+    }),
+  );
+
+  const mixed: Product[] = [];
+  while ([...queues.values()].some((queue) => queue.length > 0)) {
+    for (const group of MIX_ORDER) {
+      const next = queues.get(group)?.shift();
+      if (next) mixed.push(next);
+    }
+  }
+  return mixed;
+}
+
+export const productTabs: { value: string; label: string; products: Product[] }[] = [
+  { value: "all", label: "All", products: mixProducts() },
+  ...productGroups.map((group) => ({
+    ...group,
+    products: getGroupProducts(group.value),
+  })),
+];
+
+/** Closest relatives first: sibling varieties or the same group, then other lines. */
+export function getRelated(product: Product, count = 3): Product[] {
+  const siblings = product.line
+    ? getVarieties(product.line)
+    : [...mainProducts, ...tradeServices].filter((p) => p.group === product.group);
+
+  return [...new Set([...siblings, ...productLines])]
+    .filter((p) => p.slug !== product.slug && p.slug !== product.line)
+    .slice(0, count);
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
-import { products, productsIntro, type Product } from "@/content/products";
+import { getProduct, productLines, productsIntro, type Product } from "@/content/products";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Reveal } from "@/components/ui/reveal";
@@ -10,11 +10,11 @@ import { cn } from "@/lib/utils";
 
 /**
  * The home page's product showcase, directly under the hero. A large flagship
- * photograph anchors the left column; the full catalogue sits to its right as
- * compact cards in two vertically offset columns.
+ * photograph anchors the left column; the six main product lines sit to its
+ * right as compact cards in two vertically offset columns.
  *
- * Deliberately a server component with no filtering — the catalogue is only six
- * lines, and the filter UI already lives on /products. Keeping it static leaves
+ * Deliberately a server component with no filtering — the full catalogue and
+ * its tabs already live on /products. Keeping it static leaves
  * the whole home page server-rendered.
  */
 
@@ -46,7 +46,7 @@ function ShowcaseCard({ product, delay }: { product: Product; delay: number }) {
         <div className="relative aspect-square overflow-hidden">
           <Image
             src={product.image}
-            alt={product.name}
+            alt={product.imageAlt ?? product.name}
             fill
             sizes="(min-width: 1024px) 22vw, (min-width: 640px) 42vw, 88vw"
             className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
@@ -85,8 +85,8 @@ function ShowcaseCard({ product, delay }: { product: Product; delay: number }) {
 }
 
 export function ProductShowcase() {
-  const feature = products.find((p) => p.slug === FEATURE_SLUG) ?? products[0];
-  const [columnA, columnB] = dealIntoColumns(products);
+  const feature = getProduct(FEATURE_SLUG) ?? productLines[0];
+  const [columnA, columnB] = dealIntoColumns(productLines);
 
   return (
     <Section className="bg-cream-deep/40">

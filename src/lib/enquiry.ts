@@ -1,3 +1,4 @@
+import type { CartItem } from "./cart";
 import type { EnquiryInput } from "./schemas";
 
 export type EnquiryResult =
@@ -7,16 +8,18 @@ export type EnquiryResult =
 /**
  * The single client-side entry point for submitting an enquiry.
  *
- * Both the contact form and the quote drawer call this, so when the real
- * delivery mechanism is configured (email, CRM, or database) nothing in the
- * UI layer needs to change — only `src/app/api/quote/route.ts`.
+ * The contact form, the quote drawer and the cart page all go through here, so
+ * changing how enquiries are delivered only touches `src/app/api/quote/route.ts`.
  */
-export async function submitEnquiry(data: EnquiryInput): Promise<EnquiryResult> {
+export async function submitEnquiry(
+  data: EnquiryInput,
+  items: CartItem[],
+): Promise<EnquiryResult> {
   try {
     const res = await fetch("/api/quote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, items }),
     });
 
     const body = (await res.json().catch(() => null)) as
